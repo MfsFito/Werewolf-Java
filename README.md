@@ -211,11 +211,3 @@ Werewolf-java/
 </details>
 
 ---
-
-## Pembagian Kerja Tim (Acuan PRD)
-
-| Anggota             | Fokus Utama                                                                     | Package Terkait                         |
-| :------------------ | :------------------------------------------------------------------------------ | :-------------------------------------- |
-| **Anggota 1** | Model OOP, aturan peran, `GameEngine`, thread timer & bot, kondisi menang     | `model`, `service`                  |
-| **Anggota 2** | Skema MySQL, JDBC & DAO, keamanan password, riwayat, leaderboard, & panel Admin | `sql`, `dao`, `util`, `service` |
-| **Anggota 3** | GUI `javax.swing`, controller/EDT, integrasi modul, & mode online LAN         | `view`, `controller`, `network`   |
