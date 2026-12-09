@@ -1,11 +1,6 @@
 <div align="center">
 
-<!--
-  SLOT LOGO PERMAINAN:
-  Setelah logo selesai di-generate, simpan sebagai `resources/logo.png`
-  lalu hapus tanda komentar pada baris <img> di bawah ini.
--->
-<!-- <img src="resources/logo.png" alt="Werewolf: Hollow Night Logo" width="280" /> -->
+<img src="resources/Werewolf%20Hollow%20Night%20Logo.png" alt="Werewolf: Hollow Night Logo" width="520" />
 
 # Werewolf: Hollow Night
 
@@ -26,6 +21,7 @@
 ---
 
 <a id="tentang-game"></a>
+
 ## Tentang Permainan
 
 **Werewolf: Hollow Night** adalah game desktop deduksi sosial yang membawa ketegangan malam berburu langsung ke layar komputer Anda.
@@ -33,6 +29,7 @@
 Di sebuah desa terpencil, kawanan **Serigala** bersembunyi di antara **Warga Desa** biasa. Tidak ada seorang pun yang tahu identitas pemain lain: setiap pemain hanya dapat melihat peran rahasianya sendiri. Ketika malam tiba, desa tenggelam dalam **tema gelap** dan para pemegang peran khusus bergerak diam-diam. Saat fajar menyingsing, layar berubah menjadi **tema terang**: korban diumumkan, kecurigaan bermunculan di ruang diskusi, dan seluruh warga yang masih hidup harus memilih siapa yang akan dieksekusi sebelum terlambat.
 
 ### Apa yang Membuatnya Seru?
+
 - **Kerahasiaan Peran Mutlak**: Kartu pemain lain tidak pernah membocorkan peran mereka hingga permainan berakhir atau mereka dieksekusi.
 - **Atmosfer Malam & Siang Dinamis**: Transisi visual otomatis antara **tema gelap (Fase Malam)** dan **tema terang (Fase Siang)** lengkap dengan timer hitung mundur yang memicu adrenalin.
 - **Bisa Main Sendiri atau Ramai-Ramai**: Latih strategi melawan **Bot** secara offline, atau ajak teman bermain bersama lewat **LAN / Hotspot** dalam satu jaringan.
@@ -41,6 +38,7 @@ Di sebuah desa terpencil, kawanan **Serigala** bersembunyi di antara **Warga Des
 ---
 
 <a id="siklus-permainan"></a>
+
 ## Siklus Permainan
 
 Permainan berlangsung dalam putaran **Malam -> Siang** secara bergantian hingga salah satu kubu memenuhi syarat kemenangan:
@@ -66,15 +64,18 @@ flowchart LR
 ---
 
 <a id="mode-permainan"></a>
+
 ## Mode Permainan & Fitur Utama
 
 ### Mode Permainan
-| Mode | Deskripsi | Target Tahap |
-| :--- | :--- | :--- |
-| **Lawan Bot (Solo)** | Satu pemain manusia di satu komputer melawan 5-11 bot otomatis yang berjalan di thread masing-masing dengan jeda keputusan acak. Tanpa butuh koneksi jaringan. | Tahap 1 *(Wajib)* |
-| **Online (LAN / Hotspot)** | Bermain bersama teman di beberapa laptop dalam satu Wi-Fi/hotspot. Host sekaligus bertindak sebagai server (menampilkan IP & Port untuk bergabung). | Tahap 3 *(Opsional)* |
+
+| Mode                             | Deskripsi                                                                                                                                                      | Target Tahap           |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------- |
+| **Lawan Bot (Solo)**       | Satu pemain manusia di satu komputer melawan 5-11 bot otomatis yang berjalan di thread masing-masing dengan jeda keputusan acak. Tanpa butuh koneksi jaringan. | Tahap 1 *(Wajib)*    |
+| **Online (LAN / Hotspot)** | Bermain bersama teman di beberapa laptop dalam satu Wi-Fi/hotspot. Host sekaligus bertindak sebagai server (menampilkan IP & Port untuk bergabung).            | Tahap 3 *(Opsional)* |
 
 ### Fitur Pendukung
+
 - **Akun & Profil Pemain**: Registrasi, login (password hash SHA-256 + salt), serta statistik pribadi (total main, total menang, dan kemenangan per peran).
 - **Room & Lobby Fleksibel**: Host dapat mengatur jumlah pemain (6-12), durasi tiap fase, komposisi peran aktif, dan mengisi slot kosong dengan bot.
 - **Riwayat & Leaderboard**: Lacak histori pertandingan pribadi dan bersaing menuju peringkat teratas.
@@ -83,18 +84,21 @@ flowchart LR
 ---
 
 <a id="daftar-peran"></a>
+
 ## Daftar Peran Rahasia
 
-> **Status: Belum Ditentukan (TBD)**  
+> **Status: Belum Ditentukan (TBD)**
 > Daftar peran, kemampuan khusus, serta komposisi per jumlah pemain belum ditentukan dan sedang menunggu keputusan final tim. Bagian ini akan diperbarui setelah daftar peran disepakati.
 
 Secara garis besar, seluruh peran yang akan ditetapkan nantinya terbagi ke dalam dua kubu utama:
+
 - **Kubu Desa**: Berusaha mengungkap dan menyingkirkan seluruh anggota kubu Serigala melalui deduksi, diskusi, dan voting.
 - **Kubu Serigala**: Berusaha menyamar di antara warga dan mengeliminasi kubu Desa hingga jumlah mereka setara atau melebihi warga yang masih hidup.
 
 ---
 
 <a id="arsitektur-teknis"></a>
+
 ## Di Balik Layar (Teknis & Proyek OOP)
 
 Proyek ini dikembangkan untuk mata kuliah **Pemrograman Berorientasi Objek (OOP)** menggunakan **Plain Java (JDK 11+)** tanpa Maven/Gradle, menggabungkan prinsip **Clean Architecture (Uncle Bob)** dengan pola **MVC (`model`, `view`, `controller`)** yang sederhana dan dangkal.
@@ -122,6 +126,7 @@ Werewolf-java/
 │   └── README.md
 ├── lib/                         # Driver eksternal (mysql-connector-j-*.jar - di-track Git)
 ├── resources/                   # Aset (logo, ikon) & konfigurasi koneksi DB
+│   ├── Werewolf Hollow Night Logo.png
 │   └── db.properties.example    # Template konfigurasi MySQL lokal
 ├── sql/                         # Skrip DDL skema tabel & seed data MySQL
 └── src/
@@ -137,19 +142,20 @@ Werewolf-java/
 <details>
 <summary><strong>Pemetaan Konsep OOP, JDBC, Multithreading & GUI Swing</strong></summary>
 
-| Konsep | Penerapan di Werewolf: Hollow Night |
-| :--- | :--- |
-| **Abstraction** | `abstract class Role` dan `abstract class Player` dengan method abstrak (`nightAction()`, `onDeath()`, `chooseTarget()`), serta kontrak DAO. |
-| **Inheritance** | Setiap subclass peran yang ditetapkan tim mewarisi `Role`; `HumanPlayer` dan `BotPlayer` mewarisi `Player`. |
-| **Polymorphism** | `GameEngine` memanggil aksi peran dan pemilihan target secara polimorfik melalui referensi `Role` dan `Player`, serta evaluasi kondisi menang per kubu. |
-| **Encapsulation** | Status hidup, peran rahasia, dan perolehan suara bersifat `private` dan hanya diubah lewat method tervalidasi. |
-| **JDBC & DAO** | Driver `mysql-connector-j` di `lib/`, satu DAO per tabel, `PreparedStatement`, serta transaksi `commit` & `rollback`. |
-| **Multithreading** | Thread terpisah untuk **Timer Fase**, **Bot**, dan **DAO/Network**; pengamanan shared state memakai **`synchronized`** & **`volatile`**; pembaruan komponen UI pada **EDT** melalui **`SwingUtilities.invokeLater`**. |
-| **GUI (`javax.swing`)** | Komponen 3 lapis: top-level (`JFrame`, `JDialog`), intermediate (`JPanel`, `JTable`, `JTabbedPane`, `PlayerCard`), dan atomic (`JButton`, `JLabel`, `JProgressBar`). |
+| Konsep                          | Penerapan di Werewolf: Hollow Night                                                                                                                                                                                                                                   |
+| :------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Abstraction**           | `abstract class Role` dan `abstract class Player` dengan method abstrak (`nightAction()`, `onDeath()`, `chooseTarget()`), serta kontrak DAO.                                                                                                                |
+| **Inheritance**           | Setiap subclass peran yang ditetapkan tim mewarisi `Role`; `HumanPlayer` dan `BotPlayer` mewarisi `Player`.                                                                                                                                                   |
+| **Polymorphism**          | `GameEngine` memanggil aksi peran dan pemilihan target secara polimorfik melalui referensi `Role` dan `Player`, serta evaluasi kondisi menang per kubu.                                                                                                         |
+| **Encapsulation**         | Status hidup, peran rahasia, dan perolehan suara bersifat `private` dan hanya diubah lewat method tervalidasi.                                                                                                                                                      |
+| **JDBC & DAO**            | Driver `mysql-connector-j` di `lib/`, satu DAO per tabel, `PreparedStatement`, serta transaksi `commit` & `rollback`.                                                                                                                                       |
+| **Multithreading**        | Thread terpisah untuk **Timer Fase**, **Bot**, dan **DAO/Network**; pengamanan shared state memakai **`synchronized`** & **`volatile`**; pembaruan komponen UI pada **EDT** melalui **`SwingUtilities.invokeLater`**. |
+| **GUI (`javax.swing`)** | Komponen 3 lapis: top-level (`JFrame`, `JDialog`), intermediate (`JPanel`, `JTable`, `JTabbedPane`, `PlayerCard`), dan atomic (`JButton`, `JLabel`, `JProgressBar`).                                                                                |
 
 </details>
 
 ### Dokumentasi UML ([`docs/`](docs/README.md))
+
 - [ ] **Use Case Diagram**
 - [ ] **Entity Relationship Diagram (ERD)**
 - [ ] **Class Diagram**
@@ -157,9 +163,11 @@ Werewolf-java/
 ---
 
 <a id="cara-menjalankan"></a>
+
 ## Panduan Setup & Menjalankan
 
 ### Prasyarat
+
 - **JDK 11 atau lebih baru** (direkomendasikan JDK 17 / JDK 21 LTS)
 - **MySQL Server 8.0+**
 - Driver JDBC **`mysql-connector-j-*.jar`** di dalam folder `lib/`
@@ -168,22 +176,23 @@ Werewolf-java/
 <summary><strong>Langkah Setup & Perintah Kompilasi (Windows / Linux / macOS)</strong></summary>
 
 1. **Clone repository**
+
    ```bash
    git clone <url-repository>
    cd Werewolf-java
    ```
-
 2. **Siapkan database MySQL**
+
    - Buat database `werewolf_db` di MySQL lokal.
    - Jalankan skrip DDL/seed yang tersedia di folder `sql/`.
-
 3. **Konfigurasi koneksi database**
+
    - Salin [`resources/db.properties.example`](resources/db.properties.example) menjadi `resources/db.properties`.
    - Sesuaikan `db.url`, `db.username`, dan `db.password` *(file `resources/db.properties` sudah di-ignore Git)*.
-
 4. **Kompilasi & Jalankan (setelah `src/Main.java` tersedia)**
 
    **Windows (PowerShell):**
+
    ```powershell
    New-Item -ItemType Directory -Force -Path bin | Out-Null
    $files = Get-ChildItem -Path src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
@@ -192,6 +201,7 @@ Werewolf-java/
    ```
 
    **Linux / macOS:**
+
    ```bash
    mkdir -p bin
    javac -cp "lib/*" -d bin $(find src -name "*.java")
@@ -204,8 +214,8 @@ Werewolf-java/
 
 ## Pembagian Kerja Tim (Acuan PRD)
 
-| Anggota | Fokus Utama | Package Terkait |
-| :--- | :--- | :--- |
-| **Anggota 1** | Model OOP, aturan peran, `GameEngine`, thread timer & bot, kondisi menang | `model`, `service` |
+| Anggota             | Fokus Utama                                                                     | Package Terkait                         |
+| :------------------ | :------------------------------------------------------------------------------ | :-------------------------------------- |
+| **Anggota 1** | Model OOP, aturan peran, `GameEngine`, thread timer & bot, kondisi menang     | `model`, `service`                  |
 | **Anggota 2** | Skema MySQL, JDBC & DAO, keamanan password, riwayat, leaderboard, & panel Admin | `sql`, `dao`, `util`, `service` |
-| **Anggota 3** | GUI `javax.swing`, controller/EDT, integrasi modul, & mode online LAN | `view`, `controller`, `network` |
+| **Anggota 3** | GUI `javax.swing`, controller/EDT, integrasi modul, & mode online LAN         | `view`, `controller`, `network`   |
