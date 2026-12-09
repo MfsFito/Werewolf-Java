@@ -1,0 +1,6 @@
+# Salin file ini menjadi resources/db.properties lalu sesuaikan dengan MySQL lokal Anda.
+# File resources/db.properties di-ignore oleh Git agar kredensial lokal tidak ikut ter-commit.
+
+db.url=jdbc:mysql://localhost:3306/werewolf_db?useSSL=false&serverTimezone=Asia/Makassar
+db.username=root
+db.password=
