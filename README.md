@@ -125,7 +125,9 @@ Werewolf-java/
 ├── docs/                        # Dokumentasi & 3 Diagram UML (Use Case, ERD, Class Diagram)
 │   └── README.md
 ├── lib/                         # Driver eksternal (mysql-connector-j-*.jar - di-track Git)
-├── resources/                   # Aset (logo, ikon) & konfigurasi koneksi DB
+├── resources/                   # Aset (logo, ikon, avatar, latar) & konfigurasi koneksi DB
+│   ├── avatars/                 # roles/, villagers/, & spritesheets/ (512x512)
+│   ├── backgrounds/             # Latar desa malam, desa siang, & menu utama
 │   ├── Werewolf Hollow Night Logo.png
 │   └── db.properties.example    # Template konfigurasi MySQL lokal
 ├── sql/                         # Skrip DDL skema tabel & seed data MySQL
