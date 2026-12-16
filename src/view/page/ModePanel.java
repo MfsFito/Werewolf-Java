@@ -132,7 +132,7 @@ public final class ModePanel extends JPanel {
             @Override
             public void mouseClicked(MouseEvent event) {
                 if (event.getButton() == MouseEvent.BUTTON1 && button.isEnabled()) {
-                    chooseMode(online);
+                    selectMode(online);
                 }
             }
 
@@ -188,6 +188,11 @@ public final class ModePanel extends JPanel {
     }
 
     private void chooseMode(boolean online) {
+        selectMode(online);
+        runCallback(onSelectMode);
+    }
+
+    private void selectMode(boolean online) {
         saveCurrentAddress();
         onlineMode = online;
         applyMode();
@@ -195,7 +200,6 @@ public final class ModePanel extends JPanel {
                 ? "Play Online dipilih. IP boleh dikosongkan untuk pencarian alamat server."
                 : "LAN dipilih. Jalankan server Host atau gunakan IP Host teman.");
         updateModeHighlight();
-        runCallback(onSelectMode);
     }
 
     private void applyMode() {
