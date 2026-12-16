@@ -1,6 +1,7 @@
 package view.page;
 
 import java.awt.BorderLayout;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -143,11 +144,9 @@ public final class LoginPanel extends JPanel {
 
     private JPanel createMessageBox() {
         JPanel box = new JPanel(new BorderLayout());
-        box.setOpaque(true);
-        box.setBackground(new java.awt.Color(38, 27, 44));
-        box.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(new java.awt.Color(131, 57, 78), 1, true),
-                new EmptyBorder(9, 10, 9, 10)));
+        box.setOpaque(false);
+        box.setBorder(BorderFactory.createEmptyBorder());
+        box.setVisible(false);
         messageLabel.setForeground(UiTheme.AUTH_ERROR);
         messageLabel.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12));
         box.add(messageLabel, BorderLayout.CENTER);
@@ -221,17 +220,29 @@ public final class LoginPanel extends JPanel {
     }
 
     public void showMessage(String message) {
-        String text = message == null || message.trim().isEmpty() ? " " : message;
+        String text = message == null ? "" : message.trim();
+        boolean visible = !text.isEmpty();
         messageLabel.setText(text);
-        boolean visible = !text.trim().isEmpty();
-        boolean success = text.toLowerCase(java.util.Locale.ROOT).contains("berhasil");
-        messageLabel.setForeground(success ? UiTheme.AUTH_SUCCESS : UiTheme.AUTH_ERROR);
-        messageBox.setBackground(success ? new java.awt.Color(19, 43, 40) : new java.awt.Color(38, 27, 44));
-        messageBox.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(success ? UiTheme.AUTH_SUCCESS : new java.awt.Color(131, 57, 78), 1, true),
-                new EmptyBorder(9, 10, 9, 10)));
+        if (visible) {
+            boolean success = text.toLowerCase(java.util.Locale.ROOT).contains("berhasil");
+            messageLabel.setForeground(success ? UiTheme.AUTH_SUCCESS : UiTheme.AUTH_ERROR);
+            messageBox.setOpaque(true);
+            messageBox.setBackground(success ? new java.awt.Color(19, 43, 40) : new java.awt.Color(38, 27, 44));
+            messageBox.setBorder(BorderFactory.createCompoundBorder(
+                    new LineBorder(success ? UiTheme.AUTH_SUCCESS : new java.awt.Color(131, 57, 78), 1, true),
+                    new EmptyBorder(9, 10, 9, 10)));
+        } else {
+            messageBox.setOpaque(false);
+            messageBox.setBorder(BorderFactory.createEmptyBorder());
+        }
         messageBox.setVisible(visible);
+        Container parent = messageBox.getParent();
+        if (parent != null) {
+            parent.revalidate();
+            parent.repaint();
+        }
         revalidate();
+        repaint();
     }
 
     public void setOnLogin(Runnable onLogin) {

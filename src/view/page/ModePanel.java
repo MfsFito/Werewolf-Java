@@ -122,7 +122,7 @@ public final class ModePanel extends JPanel {
         copy.add(text, BorderLayout.CENTER);
         card.add(copy, BorderLayout.CENTER);
 
-        UiTheme.styleAuthButton(button, featured);
+        UiTheme.styleAuthButton(button, true);
         card.add(button, BorderLayout.SOUTH);
         return card;
     }
@@ -181,6 +181,9 @@ public final class ModePanel extends JPanel {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
         UiTheme.styleAuthButton(hostButton, false);
+        int actionHeight = hostButton.getPreferredSize().height;
+        actions.setPreferredSize(new Dimension(1, actionHeight));
+        actions.setMinimumSize(new Dimension(1, actionHeight));
         hostButton.addActionListener(event -> runCallback(onHostMode));
         actions.add(hostButton);
         panel.add(actions, BorderLayout.SOUTH);
