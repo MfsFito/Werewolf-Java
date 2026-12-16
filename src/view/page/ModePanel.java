@@ -5,7 +5,8 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.awt.Insets;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -27,6 +28,8 @@ public final class ModePanel extends JPanel {
     private final JButton lanButton = new JButton("Pilih LAN");
     private final JButton hostButton = new JButton("Jalankan Server Host");
     private final JPanel connectionPanel = new JPanel(new GridLayout(2, 2, 10, 8));
+    private JPanel onlineCard;
+    private JPanel lanCard;
 
     private String savedOnlineIp = "";
     private String savedLanIp = "127.0.0.1";
@@ -78,26 +81,29 @@ public final class ModePanel extends JPanel {
     private JPanel buildModeCards() {
         JPanel cards = new JPanel(new GridLayout(1, 2, 14, 0));
         cards.setOpaque(false);
-        cards.add(buildModeCard(
+        onlineCard = buildModeCard(
                 "Play Online",
                 "Terhubung ke server permainan online. Alamat server dapat ditemukan otomatis, atau isi IP secara manual.",
                 onlineButton,
-                true));
-        cards.add(buildModeCard(
+                true);
+        lanCard = buildModeCard(
                 "LAN / Hotspot",
                 "Bermain bersama teman dalam satu jaringan. Sambungkan ke Host atau jalankan server Host dari perangkat ini.",
                 lanButton,
-                false));
+                false);
+        cards.add(onlineCard);
+        cards.add(lanCard);
         onlineButton.addActionListener(event -> chooseMode(true));
         lanButton.addActionListener(event -> chooseMode(false));
+        makeCardSelectable(onlineCard, onlineButton, true);
+        makeCardSelectable(lanCard, lanButton, false);
         return cards;
     }
 
     private JPanel buildModeCard(String title, String description, JButton button, boolean featured) {
         JPanel card = UiTheme.authCard();
         card.setLayout(new BorderLayout(0, 13));
-        card.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(featured ? new Color(84, 79, 212) : UiTheme.AUTH_BORDER, 1, true),
+        card.setBorder(BorderFactory.createCompoundBorder(new LineBorder(UiTheme.AUTH_BORDER, 1, true),
                 new EmptyBorder(19, 20, 19, 20)));
 
         JLabel icon = new JLabel(featured ? "✦" : "⌂", SwingConstants.CENTER);
@@ -119,6 +125,35 @@ public final class ModePanel extends JPanel {
         UiTheme.styleAuthButton(button, featured);
         card.add(button, BorderLayout.SOUTH);
         return card;
+    }
+
+    private void makeCardSelectable(JPanel card, JButton button, boolean online) {
+        MouseAdapter selector = new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (event.getButton() == MouseEvent.BUTTON1 && button.isEnabled()) {
+                    chooseMode(online);
+                }
+            }
+
+            @Override
+            public void mouseEntered(MouseEvent event) {
+                card.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+            }
+        };
+        addSelectorToCard(card, button, selector);
+    }
+
+    private void addSelectorToCard(java.awt.Component component, JButton modeButton, MouseAdapter selector) {
+        if (component != modeButton) {
+            component.addMouseListener(selector);
+            component.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        }
+        if (component instanceof java.awt.Container) {
+            for (java.awt.Component child : ((java.awt.Container) component).getComponents()) {
+                addSelectorToCard(child, modeButton, selector);
+            }
+        }
     }
 
     private JPanel buildConnectionPanel() {
@@ -159,6 +194,7 @@ public final class ModePanel extends JPanel {
         statusLabel.setText(online
                 ? "Play Online dipilih. IP boleh dikosongkan untuk pencarian alamat server."
                 : "LAN dipilih. Jalankan server Host atau gunakan IP Host teman.");
+        updateModeHighlight();
         runCallback(onSelectMode);
     }
 
@@ -170,8 +206,24 @@ public final class ModePanel extends JPanel {
         serverIpLabel.setText(onlineMode ? "IP / Domain Server (opsional)" : "IP Host LAN");
         hostButton.setVisible(!onlineMode);
         hostButton.setEnabled(!busy && !onlineMode);
+        updateModeHighlight();
         revalidate();
         repaint();
+    }
+
+    private void updateModeHighlight() {
+        setCardHighlight(onlineCard, onlineMode);
+        setCardHighlight(lanCard, !onlineMode);
+    }
+
+    private static void setCardHighlight(JPanel card, boolean selected) {
+        if (card == null) {
+            return;
+        }
+        Color borderColor = selected ? new Color(100, 145, 255) : UiTheme.AUTH_BORDER;
+        card.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(borderColor, 1, true),
+                new EmptyBorder(19, 20, 19, 20)));
     }
 
     private void saveCurrentAddress() {

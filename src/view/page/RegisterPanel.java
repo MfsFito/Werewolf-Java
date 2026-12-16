@@ -16,6 +16,8 @@ import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import view.UiTheme;
 
 public final class RegisterPanel extends JPanel {
@@ -29,6 +31,7 @@ public final class RegisterPanel extends JPanel {
     private final JButton loginLink = new JButton("Sudah punya akun? Masuk");
     private final JButton backButton = new JButton("Kembali");
     private final JLabel messageLabel = new JLabel(" ", SwingConstants.LEFT);
+    private final JPanel messageBox = createMessageBox();
     private final JProgressBar progressBar = new JProgressBar();
     private Runnable onRegister;
     private Runnable onLogin;
@@ -57,6 +60,10 @@ public final class RegisterPanel extends JPanel {
         confirmPasswordField.addActionListener(event -> runCallback(onRegister));
         loginLink.addActionListener(event -> runCallback(onLogin));
         backButton.addActionListener(event -> runCallback(onBack));
+        clearMessageWhenEdited(usernameField);
+        clearMessageWhenEdited(displayNameField);
+        clearMessageWhenEdited(passwordField);
+        clearMessageWhenEdited(confirmPasswordField);
     }
 
     private JPanel buildRegisterCard() {
@@ -88,7 +95,8 @@ public final class RegisterPanel extends JPanel {
 
         c.gridy = 8;
         c.insets = new Insets(3, 0, 8, 0);
-        form.add(messageBox(), c);
+        messageBox.setVisible(false);
+        form.add(messageBox, c);
 
         progressBar.setIndeterminate(true);
         progressBar.setStringPainted(true);
@@ -116,8 +124,9 @@ public final class RegisterPanel extends JPanel {
         return card;
     }
 
-    private JPanel messageBox() {
+    private JPanel createMessageBox() {
         JPanel box = new JPanel(new BorderLayout());
+        box.setOpaque(true);
         box.setBackground(new java.awt.Color(38, 27, 44));
         box.setBorder(BorderFactory.createCompoundBorder(
                 new LineBorder(new java.awt.Color(131, 57, 78), 1, true),
@@ -126,6 +135,25 @@ public final class RegisterPanel extends JPanel {
         messageLabel.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12));
         box.add(messageLabel, BorderLayout.CENTER);
         return box;
+    }
+
+    private void clearMessageWhenEdited(JTextField field) {
+        field.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent event) {
+                showMessage("");
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent event) {
+                showMessage("");
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent event) {
+                showMessage("");
+            }
+        });
     }
 
     private static void addField(JPanel form, GridBagConstraints c, int row, String label, JTextField field) {
@@ -197,9 +225,15 @@ public final class RegisterPanel extends JPanel {
     public void showMessage(String message) {
         String text = message == null || message.trim().isEmpty() ? " " : message;
         messageLabel.setText(text);
-        messageLabel.setForeground(text.toLowerCase().contains("berhasil")
-                ? UiTheme.AUTH_SUCCESS
-                : UiTheme.AUTH_ERROR);
+        boolean visible = !text.trim().isEmpty();
+        boolean success = text.toLowerCase(java.util.Locale.ROOT).contains("berhasil");
+        messageLabel.setForeground(success ? UiTheme.AUTH_SUCCESS : UiTheme.AUTH_ERROR);
+        messageBox.setBackground(success ? new java.awt.Color(19, 43, 40) : new java.awt.Color(38, 27, 44));
+        messageBox.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(success ? UiTheme.AUTH_SUCCESS : new java.awt.Color(131, 57, 78), 1, true),
+                new EmptyBorder(9, 10, 9, 10)));
+        messageBox.setVisible(visible);
+        revalidate();
     }
 
     public void setOnRegister(Runnable onRegister) {
