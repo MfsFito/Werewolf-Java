@@ -1,42 +1,69 @@
 package view;
 
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import javax.swing.*;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import model.PlayerAccount;
 import network.GameClient;
 import view.page.LoginPanel;
+import view.page.MainMenuPanel;
+import view.page.ModePanel;
+import view.page.RegisterPanel;
+import view.page.SplashPanel;
 
 public final class MainFrame extends JFrame {
     private static final long serialVersionUID = 1L;
 
+    private static final String SPLASH_CARD = "SPLASH";
+    private static final String MODE_CARD = "MODE";
     private static final String LOGIN_CARD = "LOGIN";
+    private static final String REGISTER_CARD = "REGISTER";
+    private static final String MAIN_MENU_CARD = "MAIN_MENU";
     private static final String LOBBY_CARD = "LOBBY";
     private static final String GAME_CARD = "GAME";
 
     private final CardLayout cardLayout;
     private final JPanel cardPanel;
+    private final SplashPanel splashPanel;
+    private final ModePanel modePanel;
     private final LoginPanel loginPanel;
+    private final RegisterPanel registerPanel;
+    private final MainMenuPanel mainMenuPanel;
     private transient PlayerAccount currentAccount;
     private transient GameClient gameClient;
     private JPanel lobbyPanel;
     private JPanel gamePanel;
     private transient Runnable hostModeStarter;
     private transient Runnable onWindowClosing;
+    private transient Timer splashTimer;
+    private boolean splashStarted;
 
     public MainFrame() {
         super("Werewolf: Hollow Night");
         cardLayout = new CardLayout();
         cardPanel = new JPanel(cardLayout);
+        splashPanel = new SplashPanel();
+        modePanel = new ModePanel();
         loginPanel = new LoginPanel();
+        registerPanel = new RegisterPanel();
+        mainMenuPanel = new MainMenuPanel();
+        cardPanel.add(splashPanel, SPLASH_CARD);
+        cardPanel.add(modePanel, MODE_CARD);
         cardPanel.add(loginPanel, LOGIN_CARD);
+        cardPanel.add(registerPanel, REGISTER_CARD);
+        cardPanel.add(mainMenuPanel, MAIN_MENU_CARD);
 
         setLayout(new BorderLayout());
         add(cardPanel, BorderLayout.CENTER);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(960, 620));
-        setSize(1120, 700);
+        setMinimumSize(new Dimension(960, 680));
+        setSize(1120, 760);
         setLocationRelativeTo(null);
         addWindowListener(new WindowAdapter() {
             @Override
@@ -46,13 +73,51 @@ public final class MainFrame extends JFrame {
                 }
             }
         });
-        showLogin();
+        cardLayout.show(cardPanel, SPLASH_CARD);
+    }
+
+    public void startSplashScreen() {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(this::startSplashScreen);
+            return;
+        }
+        if (splashStarted) {
+            return;
+        }
+        splashStarted = true;
+        long startTime = System.nanoTime();
+        long durationNanos = 5_000_000_000L;
+        splashTimer = new Timer(40, event -> {
+            long elapsed = System.nanoTime() - startTime;
+            int progress = (int) Math.min(100, elapsed * 100 / durationNanos);
+            splashPanel.setProgress(progress);
+            if (progress >= 100) {
+                splashTimer.stop();
+                splashTimer = null;
+                cardLayout.show(cardPanel, MODE_CARD);
+            }
+        });
+        splashTimer.start();
+    }
+
+    public void showMode() {
+        currentAccount = null;
+        cardLayout.show(cardPanel, MODE_CARD);
     }
 
     public void showLogin() {
-        currentAccount = null;
         loginPanel.clearPasswordFields();
         cardLayout.show(cardPanel, LOGIN_CARD);
+    }
+
+    public void showRegister() {
+        registerPanel.clearPasswordFields();
+        cardLayout.show(cardPanel, REGISTER_CARD);
+    }
+
+    public void showMainMenu() {
+        mainMenuPanel.updateAccount(currentAccount == null ? null : currentAccount.getDisplayName());
+        cardLayout.show(cardPanel, MAIN_MENU_CARD);
     }
 
     public void setLobbyPanel(JPanel panel) {
@@ -96,8 +161,20 @@ public final class MainFrame extends JFrame {
         hostModeStarter.run();
     }
 
+    public ModePanel getModePanel() {
+        return modePanel;
+    }
+
     public LoginPanel getLoginPanel() {
         return loginPanel;
+    }
+
+    public RegisterPanel getRegisterPanel() {
+        return registerPanel;
+    }
+
+    public MainMenuPanel getMainMenuPanel() {
+        return mainMenuPanel;
     }
 
     public PlayerAccount getCurrentAccount() {
@@ -106,6 +183,7 @@ public final class MainFrame extends JFrame {
 
     public void setCurrentAccount(PlayerAccount currentAccount) {
         this.currentAccount = currentAccount;
+        mainMenuPanel.updateAccount(currentAccount == null ? null : currentAccount.getDisplayName());
     }
 
     public GameClient getGameClient() {

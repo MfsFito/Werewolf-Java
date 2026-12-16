@@ -10,6 +10,7 @@ public enum MessageType {
 
     CREATE_ROOM,
     JOIN_ROOM,
+    LEAVE_ROOM,
     REMOVE_PLAYER,
     START_MATCH,
     ROOM_CREATED,

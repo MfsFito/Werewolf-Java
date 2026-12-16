@@ -141,7 +141,7 @@ Werewolf-Java/
     │   └── contracts/           # Interface CRUD DAO (PlayerDao, MatchDao, StatisticsDao)
     ├── controller/              # [C] Login/Host/ClientController & ClientSession (EDT)
     ├── view/                    # [V] MainFrame, PlayerViewData, UiTheme
-    │   ├── page/                # Halaman (LoginPanel, LobbyPanel, GamePanel & sub-panel)
+    │   ├── page/                # SplashPanel, ModePanel, LoginPanel, RegisterPanel, MainMenuPanel, LobbyPanel & GamePanel
     │   └── dialog/              # Dialog (ConfirmAction, CreateJoinRoom, Dawn, Log, Reveal)
     ├── network/                 # [LAN Socket] GameServer, ClientHandler, GameClient, Router, Broadcaster
     └── util/                    # Helper (PasswordUtil SHA-256, ValidationUtil)

@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.swing.SwingUtilities;
-
 import model.Room;
 import model.enums.ActionType;
 import model.enums.ChatChannel;
@@ -20,10 +19,7 @@ import view.PlayerViewData;
 import view.page.GamePanel;
 import view.page.LobbyPanel;
 
-/**
- * Penghubung View dengan GameClient.
- * Pesan jaringan diterima di background thread dan diproses pada Swing EDT.
- */
+
 public class ClientController implements GameClientListener {
 
     private final GameClient client;
@@ -36,6 +32,7 @@ public class ClientController implements GameClientListener {
 
     private Runnable onMatchStarted;
     private Runnable onReturnToLobby;
+    private Runnable onRoomExited;
     private Runnable onDisconnectedToLogin;
     private AuthListener authListener;
 
@@ -118,6 +115,10 @@ public class ClientController implements GameClientListener {
 
     public void joinRoom(String roomCode) {
         send(MessageType.JOIN_ROOM, 0, 0, roomCode);
+    }
+
+    public void leaveRoom() {
+        send(MessageType.LEAVE_ROOM, 0, 0);
     }
 
     public void removePlayer(int targetPlayerId) {
@@ -246,6 +247,10 @@ public class ClientController implements GameClientListener {
 
     public void setOnReturnToLobby(Runnable onReturnToLobby) {
         this.onReturnToLobby = onReturnToLobby;
+    }
+
+    public void setOnRoomExited(Runnable onRoomExited) {
+        this.onRoomExited = onRoomExited;
     }
 
     public void setOnDisconnectedToLogin(Runnable onDisconnectedToLogin) {
@@ -434,8 +439,8 @@ public class ClientController implements GameClientListener {
         if (gamePanel != null) {
             gamePanel.stopTimers();
         }
-        if (onReturnToLobby != null) {
-            onReturnToLobby.run();
+        if (onRoomExited != null) {
+            onRoomExited.run();
         }
     }
 

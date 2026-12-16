@@ -1,10 +1,6 @@
-// TIO
-
 package view.page;
 
 import controller.ClientController;
-import view.PlayerViewData;
-import view.UiTheme;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -29,13 +25,11 @@ import javax.swing.ListCellRenderer;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
+import view.PlayerViewData;
+import view.UiTheme;
 import view.dialog.ConfirmActionDialog;
 import view.dialog.CreateJoinRoomDialog;
 
-/**
- * Tampilan lobby. Tidak mengatur aturan room; semua perubahan dikirim ke server
- * melalui ClientController dan divalidasi oleh RoomService.
- */
 public class LobbyPanel extends JPanel {
 
     private static final String ACTIVITY_PLACEHOLDER =
@@ -58,7 +52,7 @@ public class LobbyPanel extends JPanel {
     private final JButton copyCodeButton = new JButton("Salin Kode");
     private final JButton removePlayerButton = new JButton("Keluarkan Pemain");
     private final JButton startMatchButton = new JButton("Mulai Pertandingan");
-    private final JButton logoutButton = new JButton("Keluar");
+    private final JButton logoutButton = new JButton("Menu Utama");
 
     private int selectedPlayerId = -1;
     private boolean hasActivity;

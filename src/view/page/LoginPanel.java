@@ -1,187 +1,168 @@
 package view.page;
 
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
+import java.awt.Dimension;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.util.Arrays;
 import javax.swing.BorderFactory;
-import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
-import javax.swing.JRadioButton;
-import javax.swing.JTabbedPane;
+import javax.swing.JProgressBar;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
+import view.UiTheme;
 
 public final class LoginPanel extends JPanel {
     private static final long serialVersionUID = 1L;
 
-    private final JRadioButton onlineModeRadio;
-    private final JRadioButton lanModeRadio;
-    private final JLabel serverIpLabel;
-    private final JTextField serverIpField;
-    private final JTextField portField;
-    private final JTextField usernameField;
-    private final JPasswordField passwordField;
-    private final JTextField registerUsernameField;
-    private final JTextField displayNameField;
-    private final JPasswordField registerPasswordField;
-    private final JPasswordField confirmPasswordField;
-    private final JButton loginButton;
-    private final JButton registerButton;
-    private final JButton hostModeButton;
-    private final JLabel messageLabel;
-
-    private String savedOnlineIp = "";
-    private String savedLanIp = "127.0.0.1";
-    private boolean lastOnlineMode = false;
+    private final JTextField usernameField = new JTextField();
+    private final JPasswordField passwordField = new JPasswordField();
+    private final JButton loginButton = new JButton("Masuk ke Gerbang Desa");
+    private final JButton registerLink = new JButton("Daftar Warga Baru");
+    private final JButton backButton = new JButton("Kembali ke Mode");
+    private final JLabel messageLabel = new JLabel(" ", SwingConstants.LEFT);
+    private final JProgressBar progressBar = new JProgressBar();
     private Runnable onLogin;
     private Runnable onRegister;
-    private Runnable onHostMode;
+    private Runnable onBack;
 
     public LoginPanel() {
-        super(new BorderLayout(12, 12));
-        super.setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
+        super(new BorderLayout());
+        setOpaque(false);
 
-        onlineModeRadio = new JRadioButton("Play Online (Server)");
-        lanModeRadio = new JRadioButton("LAN (Hotspot / Wi-Fi)", true);
-        ButtonGroup modeGroup = new ButtonGroup();
-        modeGroup.add(onlineModeRadio);
-        modeGroup.add(lanModeRadio);
+        JPanel content = new JPanel(new GridBagLayout());
+        content.setOpaque(false);
+        content.setBorder(new EmptyBorder(20, 20, 20, 20));
+        GridBagConstraints outer = new GridBagConstraints();
+        outer.gridx = 0;
+        outer.gridy = 0;
+        outer.weightx = 1;
+        outer.weighty = 1;
+        outer.fill = GridBagConstraints.NONE;
+        content.add(buildLoginCard(), outer);
+        JPanel backdrop = UiTheme.createAuthBackdrop();
+        backdrop.add(content);
+        add(backdrop, BorderLayout.CENTER);
 
-        JPanel modePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-        modePanel.add(new JLabel("Mode Koneksi:"));
-        modePanel.add(onlineModeRadio);
-        modePanel.add(lanModeRadio);
-
-        JPanel connectionPanel = new JPanel(new GridLayout(2, 3, 8, 6));
-        serverIpLabel = new JLabel("IP Host LAN");
-        serverIpField = new JTextField(savedLanIp);
-        portField = new JTextField("5000");
-        hostModeButton = new JButton("Jalankan Server Host");
-        connectionPanel.add(serverIpLabel);
-        connectionPanel.add(new JLabel("Port TCP"));
-        connectionPanel.add(new JLabel("Host Lokal"));
-        connectionPanel.add(serverIpField);
-        connectionPanel.add(portField);
-        connectionPanel.add(hostModeButton);
-
-        JPanel topPanel = new JPanel(new BorderLayout(8, 8));
-        topPanel.add(modePanel, BorderLayout.NORTH);
-        topPanel.add(connectionPanel, BorderLayout.CENTER);
-        add(topPanel, BorderLayout.NORTH);
-
-        usernameField = new JTextField();
-        passwordField = new JPasswordField();
-        registerUsernameField = new JTextField();
-        displayNameField = new JTextField();
-        registerPasswordField = new JPasswordField();
-        confirmPasswordField = new JPasswordField();
-        loginButton = new JButton("Masuk");
-        registerButton = new JButton("Daftar");
-        messageLabel = new JLabel(" ", SwingConstants.CENTER);
-
-        JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Masuk", createLoginForm());
-        tabs.addTab("Daftar", createRegistrationForm());
-        add(tabs, BorderLayout.CENTER);
-        add(messageLabel, BorderLayout.SOUTH);
-
-        onlineModeRadio.addActionListener(e -> applyConnectionMode());
-        lanModeRadio.addActionListener(e -> applyConnectionMode());
-        loginButton.addActionListener(e -> runCallback(onLogin));
-        passwordField.addActionListener(e -> runCallback(onLogin));
-        registerButton.addActionListener(e -> runCallback(onRegister));
-        confirmPasswordField.addActionListener(e -> runCallback(onRegister));
-        hostModeButton.addActionListener(e -> runCallback(onHostMode));
-        applyConnectionMode();
+        loginButton.addActionListener(event -> runCallback(onLogin));
+        passwordField.addActionListener(event -> runCallback(onLogin));
+        registerLink.addActionListener(event -> runCallback(onRegister));
+        backButton.addActionListener(event -> runCallback(onBack));
     }
 
-    private static void runCallback(Runnable action) {
-        if (action != null) {
-            action.run();
-        }
+    private JPanel buildLoginCard() {
+        JPanel card = UiTheme.authCard();
+        card.setLayout(new BorderLayout(0, 17));
+        card.setPreferredSize(new Dimension(520, 530));
+
+        JPanel header = new JPanel(new BorderLayout(14, 4));
+        header.setOpaque(false);
+        JLabel moon = new JLabel("●", SwingConstants.CENTER);
+        moon.setOpaque(true);
+        moon.setBackground(new java.awt.Color(38, 54, 91));
+        moon.setForeground(new java.awt.Color(225, 233, 247));
+        moon.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 35));
+        moon.setPreferredSize(new Dimension(60, 60));
+        JLabel title = UiTheme.authHeading("Werewolf: Hollow Night", 25);
+        JLabel tagline = UiTheme.authBody("Masuk kembali ke desa. Kabut telah menunggu.");
+        JPanel titles = new JPanel(new BorderLayout(0, 5));
+        titles.setOpaque(false);
+        titles.add(title, BorderLayout.CENTER);
+        titles.add(tagline, BorderLayout.SOUTH);
+        header.add(moon, BorderLayout.WEST);
+        header.add(titles, BorderLayout.CENTER);
+        card.add(header, BorderLayout.NORTH);
+
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setOpaque(false);
+        form.setBorder(new EmptyBorder(0, 3, 0, 3));
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+
+        addField(form, c, 0, "Nama Pemain", usernameField);
+        addField(form, c, 2, "Kata Sandi", passwordField);
+        UiTheme.styleAuthInput(usernameField);
+        UiTheme.styleAuthInput(passwordField);
+        c.gridy = 4;
+        c.insets = new Insets(3, 0, 8, 0);
+        form.add(messageBox(), c);
+
+        progressBar.setIndeterminate(true);
+        progressBar.setStringPainted(true);
+        progressBar.setString("Menghubungkan ke Server Catatan Desa...");
+        progressBar.setForeground(UiTheme.AUTH_ACCENT);
+        progressBar.setBackground(UiTheme.AUTH_CARD);
+        progressBar.setVisible(false);
+        c.gridy = 5;
+        c.insets = new Insets(0, 0, 0, 0);
+        form.add(progressBar, c);
+
+        JPanel actions = new JPanel(new BorderLayout(0, 9));
+        actions.setOpaque(false);
+        UiTheme.styleAuthButton(loginButton, true);
+        loginButton.setPreferredSize(new Dimension(100, 44));
+        actions.add(loginButton, BorderLayout.NORTH);
+
+        JPanel links = new JPanel(new BorderLayout(8, 0));
+        links.setOpaque(false);
+        UiTheme.styleAuthButton(registerLink, false);
+        UiTheme.styleAuthButton(backButton, false);
+        links.add(backButton, BorderLayout.WEST);
+        links.add(registerLink, BorderLayout.EAST);
+        actions.add(links, BorderLayout.SOUTH);
+        card.add(form, BorderLayout.CENTER);
+        card.add(actions, BorderLayout.SOUTH);
+
+        JLabel serverStatus = new JLabel("●  Mode koneksi dipilih  ·  Siap masuk atau mendaftar");
+        serverStatus.setOpaque(true);
+        serverStatus.setBackground(UiTheme.AUTH_INPUT);
+        serverStatus.setForeground(UiTheme.AUTH_MUTED);
+        serverStatus.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(UiTheme.AUTH_BORDER, 1, true),
+                new EmptyBorder(11, 14, 11, 14)));
+        JPanel wrapper = new JPanel(new BorderLayout(0, 14));
+        wrapper.setOpaque(false);
+        wrapper.add(card, BorderLayout.CENTER);
+        wrapper.add(serverStatus, BorderLayout.SOUTH);
+        return wrapper;
     }
 
-    private void applyConnectionMode() {
-        boolean online = isOnlineMode();
-        if (online != lastOnlineMode) {
-            String currentIp = serverIpField.getText().trim();
-            if (lastOnlineMode) {
-                savedOnlineIp = currentIp;
-            } else {
-                savedLanIp = currentIp;
-            }
-            lastOnlineMode = online;
-        }
-
-        if (online) {
-            serverIpLabel.setText("IP / Domain Server (opsional)");
-            serverIpField.setText(savedOnlineIp);
-            hostModeButton.setEnabled(false);
-            hostModeButton.setVisible(false);
-            showMessage("Mode Play Online: kosongkan IP untuk otomatis mengambil server aktif terbaru.");
-            return;
-        }
-
-        serverIpLabel.setText("IP Host LAN");
-        serverIpField.setText(savedLanIp.isEmpty() ? "127.0.0.1" : savedLanIp);
-        hostModeButton.setVisible(true);
-        hostModeButton.setEnabled(true);
-        showMessage("Mode LAN: jalankan Server Host atau masukkan IP Hotspot/Wi-Fi Host.");
+    private JPanel messageBox() {
+        JPanel box = new JPanel(new BorderLayout());
+        box.setBackground(new java.awt.Color(38, 27, 44));
+        box.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(new java.awt.Color(131, 57, 78), 1, true),
+                new EmptyBorder(9, 10, 9, 10)));
+        messageLabel.setForeground(UiTheme.AUTH_ERROR);
+        messageLabel.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12));
+        box.add(messageLabel, BorderLayout.CENTER);
+        return box;
     }
 
-    public boolean isOnlineMode() {
-        return onlineModeRadio.isSelected();
+    private static void addField(JPanel form, GridBagConstraints c, int row, String label, JTextField field) {
+        JLabel fieldLabel = new JLabel(label);
+        fieldLabel.setForeground(UiTheme.AUTH_MUTED);
+        fieldLabel.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 12));
+        c.gridy = row;
+        c.insets = new Insets(row == 0 ? 2 : 8, 0, 6, 0);
+        form.add(fieldLabel, c);
+        c.gridy = row + 1;
+        c.insets = new Insets(0, 0, 8, 0);
+        field.setPreferredSize(new Dimension(260, 42));
+        form.add(field, c);
     }
 
-    public boolean isLanMode() {
-        return lanModeRadio.isSelected();
-    }
-
-    private JPanel createLoginForm() {
-        JPanel panel = new JPanel(new GridLayout(3, 2, 8, 10));
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 4, 20, 4));
-        panel.add(new JLabel("Username"));
-        panel.add(usernameField);
-        panel.add(new JLabel("Password"));
-        panel.add(passwordField);
-        panel.add(new JLabel());
-        panel.add(loginButton);
-        return panel;
-    }
-
-    private JPanel createRegistrationForm() {
-        JPanel panel = new JPanel(new GridLayout(5, 2, 8, 10));
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 4, 20, 4));
-        panel.add(new JLabel("Username"));
-        panel.add(registerUsernameField);
-        panel.add(new JLabel("Nama tampilan"));
-        panel.add(displayNameField);
-        panel.add(new JLabel("Password (min. 6 karakter)"));
-        panel.add(registerPasswordField);
-        panel.add(new JLabel("Konfirmasi password"));
-        panel.add(confirmPasswordField);
-        panel.add(new JLabel());
-        panel.add(registerButton);
-        return panel;
-    }
-
-    public String getServerIp() {
-        return serverIpField.getText().trim();
-    }
-
-    public int getPort() {
-        try {
-            int port = Integer.parseInt(portField.getText().trim());
-            if (port < 1 || port > 65535) {
-                throw new NumberFormatException("Port is outside the valid range.");
-            }
-            return port;
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Port harus berupa angka antara 1 dan 65535.", e);
+    private static void runCallback(Runnable callback) {
+        if (callback != null) {
+            callback.run();
         }
     }
 
@@ -193,20 +174,32 @@ public final class LoginPanel extends JPanel {
         return passwordField.getPassword();
     }
 
-    public String getRegisterUsername() {
-        return registerUsernameField.getText().trim();
+    public void setUsername(String username) {
+        usernameField.setText(username == null ? "" : username);
     }
 
-    public String getDisplayName() {
-        return displayNameField.getText().trim();
+    public void setBusy(boolean busy) {
+        usernameField.setEnabled(!busy);
+        passwordField.setEnabled(!busy);
+        loginButton.setEnabled(!busy);
+        registerLink.setEnabled(!busy);
+        backButton.setEnabled(!busy);
+        progressBar.setVisible(busy);
+        revalidate();
     }
 
-    public char[] getRegisterPassword() {
-        return registerPasswordField.getPassword();
+    public void clearPasswordFields() {
+        char[] password = passwordField.getPassword();
+        Arrays.fill(password, '\0');
+        passwordField.setText("");
     }
 
-    public char[] getConfirmPassword() {
-        return confirmPasswordField.getPassword();
+    public void showMessage(String message) {
+        String text = message == null || message.trim().isEmpty() ? " " : message;
+        messageLabel.setText(text);
+        messageLabel.setForeground(text.toLowerCase().contains("berhasil")
+                ? UiTheme.AUTH_SUCCESS
+                : UiTheme.AUTH_ERROR);
     }
 
     public void setOnLogin(Runnable onLogin) {
@@ -217,44 +210,7 @@ public final class LoginPanel extends JPanel {
         this.onRegister = onRegister;
     }
 
-    public void setOnHostMode(Runnable onHostMode) {
-        this.onHostMode = onHostMode;
-    }
-
-    public void setHostTarget(String ip, int port) {
-        serverIpField.setText(ip == null ? "127.0.0.1" : ip);
-        portField.setText(String.valueOf(port));
-    }
-
-    public void showMessage(String message) {
-        messageLabel.setText(message == null || message.trim().isEmpty() ? " " : message);
-    }
-
-    public void setBusy(boolean busy) {
-        onlineModeRadio.setEnabled(!busy);
-        lanModeRadio.setEnabled(!busy);
-        serverIpField.setEnabled(!busy);
-        portField.setEnabled(!busy);
-        usernameField.setEnabled(!busy);
-        passwordField.setEnabled(!busy);
-        registerUsernameField.setEnabled(!busy);
-        displayNameField.setEnabled(!busy);
-        registerPasswordField.setEnabled(!busy);
-        confirmPasswordField.setEnabled(!busy);
-        loginButton.setEnabled(!busy);
-        registerButton.setEnabled(!busy);
-        hostModeButton.setEnabled(!busy && isLanMode());
-    }
-
-    public void clearPasswordFields() {
-        char[] password = passwordField.getPassword();
-        char[] registrationPassword = registerPasswordField.getPassword();
-        char[] confirmationPassword = confirmPasswordField.getPassword();
-        Arrays.fill(password, '\0');
-        Arrays.fill(registrationPassword, '\0');
-        Arrays.fill(confirmationPassword, '\0');
-        passwordField.setText("");
-        registerPasswordField.setText("");
-        confirmPasswordField.setText("");
+    public void setOnBack(Runnable onBack) {
+        this.onBack = onBack;
     }
 }

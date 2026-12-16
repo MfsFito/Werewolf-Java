@@ -24,7 +24,8 @@
                     APLIKASI HOST
 +-------------------------------------------------------+
 | View (Swing GUI - EDT)                                |
-|  MainFrame | view.page (Login/Lobby/Game)             |
+|  MainFrame | view.page (Mode/Login/Register/Main Menu/ |
+|             Lobby/Game)                               |
 |  view.dialog (Confirm/CreateJoin/Dawn/Log/Reveal)     |
 +---------------------------+---------------------------+
                             |
@@ -143,7 +144,11 @@ src/
 │   ├── PlayerViewData.java
 │   ├── UiTheme.java
 │   ├── page/
+│   │   ├── SplashPanel.java
+│   │   ├── ModePanel.java
 │   │   ├── LoginPanel.java
+│   │   ├── RegisterPanel.java
+│   │   ├── MainMenuPanel.java
 │   │   ├── LobbyPanel.java
 │   │   ├── GamePanel.java
 │   │   ├── GameStagePanel.java
@@ -379,6 +384,7 @@ v1|TIPE|matchId|phaseId|requestId|payload
 
 Contoh pesan Client ke Host:
 - Gabung room: `v1|JOIN_ROOM|0|0|1|Budi`
+- Keluar dari room tanpa logout: `v1|LEAVE_ROOM|0|0|2|`
 - Siap bermain: `v1|READY_STATUS|0|0|2|true`
 - Mulai match (khusus Host): `v1|START_MATCH|0|0|3|`
 - Kirim aksi malam (misal Seer pilih player id 5): `v1|NIGHT_ACTION|1|2|4|SEER_INVESTIGATE:5`

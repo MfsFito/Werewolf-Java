@@ -38,19 +38,33 @@ public class Main {
         frame.setLobbyPanel(lobbyPanel);
         frame.setGamePanel(gamePanel);
         lobbyPanel.setOnLogout(() -> {
+            clientController.leaveRoom();
+            frame.getMainMenuPanel().setBusy(false);
+            frame.showMainMenu();
+            frame.getMainMenuPanel().setStatus("Kembali ke menu utama.", false);
+        });
+        frame.getMainMenuPanel().setOnLogout(() -> {
             stopHostServer.run();
             loginController.logout();
         });
         clientController.setOnMatchStarted(() -> frame.showGame());
         clientController.setOnReturnToLobby(() -> frame.showLobby());
-        clientController.setOnDisconnectedToLogin(() -> frame.showLogin());
+        clientController.setOnRoomExited(() -> {
+            frame.getMainMenuPanel().setBusy(false);
+            frame.showMainMenu();
+            frame.getMainMenuPanel().setStatus("Anda kembali ke menu utama.", false);
+        });
+        clientController.setOnDisconnectedToLogin(() -> {
+            frame.setCurrentAccount(null);
+            frame.showLogin();
+        });
 
         frame.setHostModeStarter(() -> {
             synchronized (hostHolder) {
                 if (hostHolder[0] != null && hostHolder[0].isServerRunning()) {
                     return;
                 }
-                int port = frame.getLoginPanel().getPort();
+                int port = frame.getModePanel().getPort();
                 AccountService accountService = new AccountService();
                 RoomService roomService = new RoomService();
                 GameEngine gameEngine = new GameEngine(null, new ChatService(), new MatchDaoImpl());
@@ -70,5 +84,6 @@ public class Main {
         });
 
         frame.setVisible(true);
+        frame.startSplashScreen();
     }
 }

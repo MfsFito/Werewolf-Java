@@ -91,6 +91,24 @@ public class RoomService {
         return room.removePlayer(targetPlayerId);
     }
 
+    public synchronized boolean leaveRoom(Player player) {
+        if (player == null) {
+            return false;
+        }
+
+        Room room = findRoomByPlayerId(player.getId());
+        if (room == null || room.getStatus() != RoomStatus.WAITING) {
+            return false;
+        }
+
+        if (room.isHost(player)) {
+            room.close();
+            rooms.remove(room);
+            return true;
+        }
+        return room.removePlayer(player.getId());
+    }
+
     public synchronized boolean canStart(Room room) {
         return room != null && room.canStart();
     }
