@@ -1,8 +1,5 @@
 package model.roles;
 
-import model.NightAction;
-import model.NightState;
-import model.Player;
 import model.enums.ActionType;
 import model.enums.Faction;
 import model.enums.RoleType;
@@ -34,16 +31,7 @@ public abstract class Role {
         return true;
     }
 
-    public boolean executeNightAction(NightState nightState, NightAction action, Player target) {
-        return false;
-    }
-
-    public int onEliminated() {
-        return -1;
-    }
-
-    public boolean inspect(Player target, int framerTargetId) {
-        return false;
+    public void onNightStart() {
     }
 
     public void onNightEnd() {

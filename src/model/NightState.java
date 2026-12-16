@@ -78,6 +78,15 @@ public class NightState {
         return count;
     }
 
+    public void removeVotesFor(int playerId) {
+        for (int i = werewolfVotes.size() - 1; i >= 0; i--) {
+            VoteRecord vote = werewolfVotes.get(i);
+            if (vote.getVoterId() == playerId || vote.getTargetId() == playerId) {
+                werewolfVotes.remove(i);
+            }
+        }
+    }
+
     public void resetForNextNight() {
         this.actions.clear();
         this.werewolfVotes.clear();

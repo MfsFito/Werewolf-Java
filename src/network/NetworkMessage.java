@@ -17,6 +17,9 @@ public class NetworkMessage {
             int requestId,
             String... fields
     ) {
+        if (type == null) {
+            throw new IllegalArgumentException("Tipe pesan tidak boleh null.");
+        }
         this.type = type;
         this.matchId = matchId;
         this.phaseId = phaseId;

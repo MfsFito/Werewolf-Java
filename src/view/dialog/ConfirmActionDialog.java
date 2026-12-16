@@ -2,11 +2,11 @@
 
 package view.dialog;
 
+import java.awt.*;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import java.awt.*;
+import view.UiTheme;
 
-/** Dialog konfirmasi sederhana, tanpa dependensi library tambahan. */
 public final class ConfirmActionDialog extends JDialog {
 
     private boolean confirmed;
@@ -26,10 +26,12 @@ public final class ConfirmActionDialog extends JDialog {
         JLabel titleLabel = new JLabel(title);
         titleLabel.setForeground(new Color(230, 177, 83));
         titleLabel.setFont(new Font("Georgia", Font.BOLD, 20));
+        titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel messageLabel = new JLabel("<html><div style='width:300px'>" + message + "</div></html>");
+        JLabel messageLabel = new JLabel("<html><div style='width:300px'>" + UiTheme.escapeHtml(message) + "</div></html>");
         messageLabel.setForeground(Color.WHITE);
         messageLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        messageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JButton cancelButton = new JButton("Kembali");
         JButton confirmButton = new JButton("Ya, Lanjutkan");
@@ -44,6 +46,7 @@ public final class ConfirmActionDialog extends JDialog {
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
+        buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
         buttons.add(cancelButton);
         buttons.add(confirmButton);
 
@@ -69,6 +72,7 @@ public final class ConfirmActionDialog extends JDialog {
     private static void style(JButton button) {
         button.setBackground(new Color(47, 66, 103));
         button.setForeground(Color.WHITE);
+        button.setOpaque(true);
         button.setFocusPainted(false);
         button.setBorder(new EmptyBorder(8, 12, 8, 12));
     }

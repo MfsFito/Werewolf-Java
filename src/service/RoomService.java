@@ -4,11 +4,10 @@ package service;
 
 import java.util.ArrayList;
 import java.util.Random;
-
 import model.Player;
 import model.Room;
-import model.enums.RoomStatus;
 import model.enums.ConnectionStatus;
+import model.enums.RoomStatus;
 
 public class RoomService {
 
@@ -128,6 +127,9 @@ public class RoomService {
 
     public synchronized Room findRoomByPlayerId(int playerId) {
         for (Room room : rooms) {
+            if (room.getStatus() == RoomStatus.CLOSED) {
+                continue;
+            }
             if (room.findPlayerById(playerId) != null) {
                 return room;
             }
@@ -160,6 +162,7 @@ public class RoomService {
         }
 
         room.close();
+        rooms.remove(room);
 
         return true;
     }
@@ -180,14 +183,30 @@ public class RoomService {
         if (room.getStatus() == RoomStatus.WAITING) {
             if (room.isHost(player)) {
                 room.close();
+                rooms.remove(room);
             } else {
                 room.removePlayer(player.getId());
             }
         }
+    }
 
-        // Jika pertandingan berjalan, pemain tetap berada pada GameState.
-        // Kebijakan eliminasi akibat disconnect perlu diintegrasikan
-        // melalui GameEngine setelah disepakati kelompok.
+    public synchronized void finishMatchRoom(Room room) {
+        if (room == null) {
+            return;
+        }
+
+        room.removeDisconnectedPlayers();
+
+        if (!room.getHostPlayer().isConnected() || room.getPlayerCount() == 0) {
+            room.close();
+            rooms.remove(room);
+            return;
+        }
+
+        for (Player player : room.getPlayers()) {
+            player.resetForNewMatch();
+        }
+        room.resetToWaiting();
     }
 
     private String generateRoomCode() {

@@ -1,9 +1,12 @@
 package view;
 
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import javax.swing.*;
 import model.PlayerAccount;
 import network.GameClient;
+import view.page.LoginPanel;
 
 public final class MainFrame extends JFrame {
     private static final long serialVersionUID = 1L;
@@ -20,6 +23,7 @@ public final class MainFrame extends JFrame {
     private JPanel lobbyPanel;
     private JPanel gamePanel;
     private transient Runnable hostModeStarter;
+    private transient Runnable onWindowClosing;
 
     public MainFrame() {
         super("Werewolf: Hollow Night");
@@ -31,8 +35,17 @@ public final class MainFrame extends JFrame {
         setLayout(new BorderLayout());
         add(cardPanel, BorderLayout.CENTER);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(900, 600);
+        setMinimumSize(new Dimension(960, 620));
+        setSize(1120, 700);
         setLocationRelativeTo(null);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                if (onWindowClosing != null) {
+                    onWindowClosing.run();
+                }
+            }
+        });
         showLogin();
     }
 
@@ -42,14 +55,25 @@ public final class MainFrame extends JFrame {
         cardLayout.show(cardPanel, LOGIN_CARD);
     }
 
+    public void setLobbyPanel(JPanel panel) {
+        JPanel next = requirePanel(panel);
+        replaceCard(lobbyPanel, next, LOBBY_CARD);
+        lobbyPanel = next;
+    }
+
     public void showLobby() {
         showConfiguredPanel(lobbyPanel, LOBBY_CARD, "Lobby panel has not been configured.");
     }
 
     public void showLobby(JPanel panel) {
-        lobbyPanel = requirePanel(panel);
-        addOrReplaceCard(lobbyPanel, LOBBY_CARD);
+        setLobbyPanel(panel);
         showLobby();
+    }
+
+    public void setGamePanel(JPanel panel) {
+        JPanel next = requirePanel(panel);
+        replaceCard(gamePanel, next, GAME_CARD);
+        gamePanel = next;
     }
 
     public void showGame() {
@@ -57,8 +81,7 @@ public final class MainFrame extends JFrame {
     }
 
     public void showGame(JPanel panel) {
-        gamePanel = requirePanel(panel);
-        addOrReplaceCard(gamePanel, GAME_CARD);
+        setGamePanel(panel);
         showGame();
     }
 
@@ -97,11 +120,18 @@ public final class MainFrame extends JFrame {
         this.hostModeStarter = hostModeStarter;
     }
 
-    private void addOrReplaceCard(JPanel panel, String cardName) {
-        if (panel.getParent() == cardPanel) {
-            cardPanel.remove(panel);
+    public void setOnWindowClosing(Runnable onWindowClosing) {
+        this.onWindowClosing = onWindowClosing;
+    }
+
+    private void replaceCard(JPanel previousPanel, JPanel newPanel, String cardName) {
+        if (previousPanel != null && previousPanel.getParent() == cardPanel) {
+            cardPanel.remove(previousPanel);
         }
-        cardPanel.add(panel, cardName);
+        if (newPanel.getParent() == cardPanel) {
+            cardPanel.remove(newPanel);
+        }
+        cardPanel.add(newPanel, cardName);
         cardPanel.revalidate();
         cardPanel.repaint();
     }
@@ -118,14 +148,5 @@ public final class MainFrame extends JFrame {
             throw new IllegalArgumentException("Panel must not be null.");
         }
         return panel;
-    }
-
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            MainFrame frame = new MainFrame();
-            GameClient client = new GameClient();
-            new controller.LoginController(client, frame, frame.getLoginPanel());
-            frame.setVisible(true);
-        });
     }
 }

@@ -10,5 +10,5 @@ Folder ini digunakan untuk menyimpan dokumen perancangan proyek, khususnya **3 d
 
 ## Catatan
 
-- Pastikan ketiga diagram sudah disinkronkan setelah tim menentukan daftar **Role** dan cakupan fitur final (Mode Bot & Mode Online LAN/Hotspot).
-- Penamaan class pada **Class Diagram** mengacu ke struktur package di `src/`: `model`, `service`, `dao`, `controller`, `view`, `network`, dan `util`.
+- Pastikan ketiga diagram sudah disinkronkan setelah tim menentukan daftar **Role** final (fokus mode multiplayer LAN/Hotspot tanpa Bot).
+- Penamaan class pada **Class Diagram** mengacu ke struktur package di `src/`: `model` (`contracts`, `enums`, `roles`), `service`, `dao` (`contracts`), `controller`, `view` (`page`, `dialog`), `network`, dan `util`.

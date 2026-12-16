@@ -38,6 +38,11 @@ public class HunterRole extends Role implements NightActionable, DeathTriggerabl
         return targetId;
     }
 
+    @Override
+    public void onNightStart() {
+        clearMarkedTarget();
+    }
+
     public int getMarkedTargetId() {
         return markedTargetId;
     }

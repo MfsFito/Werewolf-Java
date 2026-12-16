@@ -18,7 +18,7 @@ public class DeathEvent {
     }
 
     public boolean isBlockable() {
-        return cause != DeathCause.DAY_EXECUTION;
+        return cause != DeathCause.DAY_EXECUTION && cause != DeathCause.DISCONNECT;
     }
 
     public int getTargetId() { return targetId; }

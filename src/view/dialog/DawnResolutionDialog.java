@@ -2,16 +2,15 @@
 
 package view.dialog;
 
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.List;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 
-/** Menampilkan ringkasan hasil resolusi malam. */
 public final class DawnResolutionDialog extends JDialog {
 
     private DawnResolutionDialog(Window owner, List<String> events) {
-        super(owner, "Fajar Menyingsing", Dialog.ModalityType.APPLICATION_MODAL);
+        super(owner, "Fajar Menyingsing", Dialog.ModalityType.MODELESS);
 
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         panel.setBackground(new Color(35, 30, 27));
@@ -35,10 +34,11 @@ public final class DawnResolutionDialog extends JDialog {
         } else {
             StringBuilder text = new StringBuilder();
             for (String event : events) {
-                text.append("• ").append(event).append("\n\n");
+                text.append("- ").append(event).append("\n\n");
             }
             details.setText(text.toString());
         }
+        details.setCaretPosition(0);
 
         JButton close = new JButton("Lanjut ke Diskusi Desa");
         close.addActionListener(e -> dispose());

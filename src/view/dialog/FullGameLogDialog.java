@@ -2,11 +2,10 @@
 
 package view.dialog;
 
+import java.awt.*;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import java.awt.*;
 
-/** Kronik Desa: hanya menampilkan catatan, tidak menerima input. */
 public final class FullGameLogDialog extends JDialog {
 
     private FullGameLogDialog(Window owner, String logText) {
@@ -20,7 +19,8 @@ public final class FullGameLogDialog extends JDialog {
         title.setForeground(new Color(230, 177, 83));
         title.setFont(new Font("Georgia", Font.BOLD, 22));
 
-        JTextArea area = new JTextArea(logText == null ? "Belum ada catatan." : logText);
+        String safeLog = (logText == null || logText.trim().isEmpty()) ? "Belum ada catatan." : logText;
+        JTextArea area = new JTextArea(safeLog);
         area.setEditable(false);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);

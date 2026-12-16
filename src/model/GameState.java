@@ -6,11 +6,11 @@ import model.enums.MatchOutcome;
 
 public class GameState {
     private int matchId;
-    private GamePhase gamePhase;
-    private int phaseId;
-    private int roundNumber;
+    private volatile GamePhase gamePhase;
+    private volatile int phaseId;
+    private volatile int roundNumber;
     private int consecutiveFullRoundsWithoutDeath;
-    private MatchOutcome outcome;
+    private volatile MatchOutcome outcome;
     private ArrayList<Player> players;
     private NightState nightState;
     private DayVotingState dayVotingState;
@@ -75,7 +75,7 @@ public class GameState {
 
     public void setOutcome(MatchOutcome outcome) { this.outcome = outcome; }
 
-    public ArrayList<Player> getPlayers() { return players; }
+    public ArrayList<Player> getPlayers() { return new ArrayList<>(players); }
 
     public void setPlayers(ArrayList<Player> players) {
         this.players = (players != null) ? players : new ArrayList<>();

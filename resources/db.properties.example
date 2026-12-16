@@ -3,4 +3,4 @@
 
 db.url=jdbc:mysql://localhost:3306/werewolf
 db.user=werewolf
-db.password=32cfb2deb2cbb84358390ca2
+db.password=your_password_here

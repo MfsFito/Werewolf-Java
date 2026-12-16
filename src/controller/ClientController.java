@@ -2,17 +2,23 @@
 
 package controller;
 
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import javax.swing.SwingUtilities;
+
+import model.Room;
 import model.enums.ActionType;
 import model.enums.ChatChannel;
+import model.enums.GamePhase;
 import network.GameClient;
 import network.GameClientListener;
 import network.MessageType;
 import network.NetworkMessage;
-import view.GamePanel;
-import view.LobbyPanel;
-
-import javax.swing.SwingUtilities;
-import java.io.IOException;
+import view.PlayerViewData;
+import view.page.GamePanel;
+import view.page.LobbyPanel;
 
 /**
  * Penghubung View dengan GameClient.
@@ -21,17 +27,16 @@ import java.io.IOException;
 public class ClientController implements GameClientListener {
 
     private final GameClient client;
+    private final ExecutorService sendExecutor;
+    private final ClientSession session;
 
     private LobbyPanel lobbyPanel;
     private GamePanel gamePanel;
-
-    private int playerId = -1;
-    private String username;
-    private int currentMatchId;
-    private int currentPhaseId;
     private int nextRequestId;
 
     private Runnable onMatchStarted;
+    private Runnable onReturnToLobby;
+    private Runnable onDisconnectedToLogin;
     private AuthListener authListener;
 
     public interface AuthListener {
@@ -48,13 +53,26 @@ public class ClientController implements GameClientListener {
             throw new IllegalArgumentException("GameClient tidak boleh null.");
         }
         this.client = client;
+        this.session = new ClientSession();
         this.client.setListener(this);
+        this.sendExecutor = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "werewolf-client-sender");
+            t.setDaemon(true);
+            return t;
+        });
     }
 
     // ---------- Koneksi ----------
 
     public void connect(String host, int port) throws IOException {
         client.connect(host, port);
+        String address = host + ":" + port;
+        session.setConnectedAddress(address);
+        SwingUtilities.invokeLater(() -> {
+            if (lobbyPanel != null) {
+                lobbyPanel.setServerAddress(address);
+            }
+        });
     }
 
     public void connectToServer(String host, int port) throws IOException {
@@ -63,10 +81,23 @@ public class ClientController implements GameClientListener {
 
     public void disconnect() {
         client.disconnect();
+        runOnEdt(() -> {
+            session.resetAll();
+            if (lobbyPanel != null) {
+                lobbyPanel.clearRoom();
+            }
+            if (gamePanel != null) {
+                gamePanel.stopTimers();
+            }
+        });
     }
 
     public boolean isConnected() {
         return client.isConnected();
+    }
+
+    public String getConnectedAddress() {
+        return session.getConnectedAddress();
     }
 
     // ---------- Autentikasi ----------
@@ -97,59 +128,108 @@ public class ClientController implements GameClientListener {
         send(MessageType.START_MATCH, 0, 0);
     }
 
+    public void returnToLobby() {
+        session.resetMatchState();
+        if (gamePanel != null) {
+            gamePanel.stopTimers();
+        }
+        if ("CLOSED".equals(session.getRoomStatus())) {
+            session.resetRoom();
+            if (lobbyPanel != null) {
+                lobbyPanel.clearRoom();
+                lobbyPanel.showStatus("Room telah ditutup karena Host terputus.");
+            }
+        }
+        if (onReturnToLobby != null) {
+            onReturnToLobby.run();
+        }
+    }
+
     // ---------- Aksi pertandingan ----------
 
-    public void submitNightAction(ActionType actionType, int targetId) {
-        if (actionType == null) return;
+    public boolean submitNightAction(int targetId) {
+        ActionType actionType = session.getLocalNightActionType();
+        if (!session.canSubmitNightActionNow()) {
+            return false;
+        }
+        session.setNightActionPending(true);
         send(
             MessageType.NIGHT_ACTION,
-            currentMatchId,
-            currentPhaseId,
+            session.getCurrentMatchId(),
+            session.getCurrentPhaseId(),
+            actionType.name(),
+            String.valueOf(targetId)
+        );
+        return true;
+    }
+
+    public void submitNightAction(ActionType actionType, int targetId) {
+        if (actionType == null || !session.canSubmitNightActionNow()) {
+            return;
+        }
+        session.setNightActionPending(true);
+        send(
+            MessageType.NIGHT_ACTION,
+            session.getCurrentMatchId(),
+            session.getCurrentPhaseId(),
             actionType.name(),
             String.valueOf(targetId)
         );
     }
 
-    public void submitDayVote(int targetId) {
+    public boolean submitDayVote(int targetId) {
+        if (!session.canSubmitDayVoteNow()) {
+            return false;
+        }
+        session.setDayVotePending(true);
         send(
             MessageType.DAY_VOTE,
-            currentMatchId,
-            currentPhaseId,
+            session.getCurrentMatchId(),
+            session.getCurrentPhaseId(),
             String.valueOf(targetId)
         );
+        return true;
     }
 
     public void sendChat(ChatChannel channel, String content) {
-        if (channel == null || content == null) return;
+        if (channel == null || content == null || content.trim().isEmpty()) {
+            return;
+        }
         send(
             MessageType.CHAT_SEND,
-            currentMatchId,
-            currentPhaseId,
+            session.getCurrentMatchId(),
+            session.getCurrentPhaseId(),
             channel.name(),
-            content
+            content.trim()
         );
     }
 
     private void send(MessageType type, int matchId, int phaseId, String... fields) {
-        NetworkMessage message = new NetworkMessage(
-            type,
-            matchId,
-            phaseId,
-            ++nextRequestId,
-            fields
-        );
-
-        try {
-            client.send(message);
-        } catch (IOException e) {
-            showConnectionError("Tidak dapat mengirim pesan: " + e.getMessage());
+        int requestId;
+        synchronized (this) {
+            requestId = ++nextRequestId;
         }
+        NetworkMessage message = new NetworkMessage(type, matchId, phaseId, requestId, fields);
+
+        sendExecutor.submit(() -> {
+            try {
+                client.send(message);
+            } catch (IOException e) {
+                SwingUtilities.invokeLater(() -> {
+                    clearPendingActions();
+                    showConnectionError("Tidak dapat mengirim pesan: " + e.getMessage());
+                });
+            }
+        });
     }
 
     // ---------- Registrasi View ----------
 
     public void setLobbyPanel(LobbyPanel lobbyPanel) {
         this.lobbyPanel = lobbyPanel;
+        if (lobbyPanel != null && !session.getConnectedAddress().isEmpty()) {
+            lobbyPanel.setServerAddress(session.getConnectedAddress());
+        }
     }
 
     public void setGamePanel(GamePanel gamePanel) {
@@ -164,6 +244,14 @@ public class ClientController implements GameClientListener {
         this.onMatchStarted = onMatchStarted;
     }
 
+    public void setOnReturnToLobby(Runnable onReturnToLobby) {
+        this.onReturnToLobby = onReturnToLobby;
+    }
+
+    public void setOnDisconnectedToLogin(Runnable onDisconnectedToLogin) {
+        this.onDisconnectedToLogin = onDisconnectedToLogin;
+    }
+
     public void setAuthListener(AuthListener authListener) {
         this.authListener = authListener;
     }
@@ -176,18 +264,14 @@ public class ClientController implements GameClientListener {
     }
 
     private void handleMessageOnEDT(NetworkMessage message) {
-        if (message == null) return;
+        if (message == null) {
+            return;
+        }
 
         switch (message.getType()) {
-
             case AUTH_OK:
-                playerId = parseInt(message.getField(0), -1);
-                username = message.getField(1);
-                if (lobbyPanel != null) lobbyPanel.setLocalPlayerId(playerId);
-                if (gamePanel != null) gamePanel.setLocalPlayerId(playerId);
-                if (authListener != null) authListener.onAuthSuccess(playerId, username);
+                handleAuthOk(message);
                 break;
-
             case AUTH_FAILED:
                 if (authListener != null) {
                     authListener.onAuthFailure(message.getField(0));
@@ -195,149 +279,52 @@ public class ClientController implements GameClientListener {
                     showConnectionError(message.getField(0));
                 }
                 break;
-
             case ERROR:
+                clearPendingActions();
                 showConnectionError(message.getField(0));
                 break;
-
             case ROOM_CREATED:
-            case ROOM_JOINED: {
-                String code = message.getField(0);
-                String status = message.getField(1);
-                int maxPlayers = parseInt(message.getField(2), 12);
-                if (lobbyPanel != null) {
-                    lobbyPanel.setRoomInfo(code, status, 1, maxPlayers);
-                    lobbyPanel.showStatus(
-                        message.getType() == MessageType.ROOM_CREATED
-                            ? "Room berhasil dibuat. Bagikan kode kepada teman."
-                            : "Berhasil bergabung ke room."
-                    );
-                }
+            case ROOM_JOINED:
+                handleRoomEntered(message);
                 break;
-            }
-
-            case ROOM_UPDATED: {
-                String code = message.getField(0);
-                String status = message.getField(1);
-                int count = parseInt(message.getField(2), 0);
-                int max = parseInt(message.getField(3), 12);
-
-                if (lobbyPanel != null) {
-                    lobbyPanel.beginPlayerSnapshot();
-                    lobbyPanel.setRoomInfo(code, status, count, max);
-                }
-                if (gamePanel != null) {
-                    gamePanel.beginPlayerSnapshot();
-                }
+            case ROOM_UPDATED:
+                handleRoomUpdated(message);
                 break;
-            }
-
-            case PLAYER_INFO: {
-                int id = parseInt(message.getField(0), -1);
-                String name = message.getField(1);
-                String connection = message.getField(2);
-                boolean alive = Boolean.parseBoolean(message.getField(3));
-                boolean host = Boolean.parseBoolean(message.getField(4));
-                String role = message.getField(5);
-
-                if (lobbyPanel != null) {
-                    lobbyPanel.updatePlayer(id, name, connection, alive, host, role);
-                }
-                if (gamePanel != null) {
-                    gamePanel.updatePlayer(id, name, connection, alive, host, role);
-                }
+            case PLAYER_INFO:
+                handlePlayerInfo(message);
                 break;
-            }
-
             case PLAYER_REMOVED:
             case ROOM_LEFT:
             case ROOM_CLOSED:
-                if (lobbyPanel != null) {
-                    lobbyPanel.clearRoom();
-                    lobbyPanel.showStatus(message.getField(0));
-                }
+                handleRoomExited(message.getField(0));
                 break;
-
-            case PHASE_CHANGED: {
-                currentMatchId = message.getMatchId();
-                currentPhaseId = message.getPhaseId();
-
-                String phase = message.getField(0);
-                int round = parseInt(message.getField(1), 0);
-                int duration = parseInt(message.getField(2), 0);
-
-                if (gamePanel != null) {
-                    gamePanel.updatePhase(phase, round, duration);
-                }
-
-                if ("NIGHT".equals(phase) && onMatchStarted != null) {
-                    onMatchStarted.run();
-                    onMatchStarted = null;
-                }
+            case PHASE_CHANGED:
+                handlePhaseChanged(message);
                 break;
-            }
-
             case ROLE_ASSIGNED:
+                session.setLocalRole(message.getField(0));
+                session.setLocalFaction(message.getField(1));
                 if (gamePanel != null) {
-                    gamePanel.setPrivateRole(message.getField(0), message.getField(1));
+                    gamePanel.refreshRoleAndControls();
                 }
                 break;
-
             case ACTION_RESULT:
-                if (gamePanel != null) {
-                    gamePanel.updateActionResult(
-                        Boolean.parseBoolean(message.getField(0)),
-                        message.getField(1)
-                    );
-                }
+                handleActionResult(Boolean.parseBoolean(message.getField(0)), message.getField(1));
                 break;
-
             case VOTE_RESULT:
-                if (gamePanel != null) {
-                    gamePanel.updateVoteResult(
-                        Boolean.parseBoolean(message.getField(0)),
-                        message.getField(1)
-                    );
-                }
+                handleVoteResult(Boolean.parseBoolean(message.getField(0)), message.getField(1));
                 break;
-
-            case CHAT_MESSAGE: {
-                // Format server: id, senderName, channel, content, sentAt.
-                String sender = message.getField(1);
-                ChatChannel channel;
-                try {
-                    channel = ChatChannel.valueOf(message.getField(2));
-                } catch (Exception ex) {
-                    break;
-                }
-                String content = message.getField(3);
-
-                if (gamePanel != null) {
-                    gamePanel.appendChatMessage(channel, sender, content);
-                }
-                if (lobbyPanel != null && channel == ChatChannel.SYSTEM_LOG) {
-                    lobbyPanel.appendSystemLog(sender + ": " + content);
-                }
+            case CHAT_MESSAGE:
+                handleChatMessage(message);
                 break;
-            }
-
             case PRIVATE_NOTICE:
                 if (gamePanel != null) {
                     gamePanel.showPrivateNotice(message.getField(0));
                 }
                 break;
-
-            case PLAYER_ELIMINATED: {
-                int id = parseInt(message.getField(0), -1);
-                String cause = message.getField(1);
-                boolean blocked = Boolean.parseBoolean(message.getField(2));
-                String role = message.getField(3);
-                if (gamePanel != null) {
-                    gamePanel.showElimination(id, cause, blocked, role);
-                }
+            case PLAYER_ELIMINATED:
+                handlePlayerEliminated(message);
                 break;
-            }
-
             case ROLE_REVEAL:
                 if (gamePanel != null) {
                     gamePanel.addFinalRole(
@@ -348,39 +335,259 @@ public class ClientController implements GameClientListener {
                     );
                 }
                 break;
-
             case MATCH_FINISHED:
+                session.setCurrentPhase(GamePhase.FINISHED);
                 if (gamePanel != null) {
-                    gamePanel.showMatchResult(
-                        message.getField(0),
-                        message.getField(1)
-                    );
+                    gamePanel.showMatchResult(message.getField(0), message.getField(1));
                 }
                 break;
-
             default:
                 break;
+        }
+    }
+
+    private void handleAuthOk(NetworkMessage message) {
+        int id = parseInt(message.getField(0), -1);
+        String name = message.getField(1);
+        session.setPlayerId(id);
+        session.setUsername(name);
+        if (lobbyPanel != null) {
+            lobbyPanel.setLocalPlayerId(id);
+        }
+        if (gamePanel != null) {
+            gamePanel.setLocalPlayerId(id);
+        }
+        if (authListener != null) {
+            authListener.onAuthSuccess(id, session.getUsername());
+        }
+    }
+
+    private void handleRoomEntered(NetworkMessage message) {
+        session.setRoomCode(message.getField(0));
+        session.setRoomStatus(message.getField(1) == null ? "WAITING" : message.getField(1));
+        session.setMaxPlayers(parseInt(message.getField(2), Room.MAX_PLAYERS));
+        if (lobbyPanel != null) {
+            lobbyPanel.setRoomInfo(
+                session.getRoomCode(),
+                session.getRoomStatus(),
+                Math.max(1, session.getPlayerCount()),
+                session.getMaxPlayers()
+            );
+            lobbyPanel.showStatus(
+                message.getType() == MessageType.ROOM_CREATED
+                    ? "Room berhasil dibuat. Bagikan kode kepada teman."
+                    : "Berhasil bergabung ke room."
+            );
+        }
+    }
+
+    private void handleRoomUpdated(NetworkMessage message) {
+        session.setRoomCode(message.getField(0));
+        session.setRoomStatus(message.getField(1));
+        int count = parseInt(message.getField(2), 0);
+        session.setMaxPlayers(parseInt(message.getField(3), Room.MAX_PLAYERS));
+        session.clearPlayersForSnapshot();
+
+        if (lobbyPanel != null) {
+            lobbyPanel.beginPlayerSnapshot();
+            lobbyPanel.setRoomInfo(session.getRoomCode(), session.getRoomStatus(), count, session.getMaxPlayers());
+        }
+        if (gamePanel != null) {
+            gamePanel.beginPlayerSnapshot();
+        }
+    }
+
+    private void handlePlayerInfo(NetworkMessage message) {
+        int id = parseInt(message.getField(0), -1);
+        boolean alive = Boolean.parseBoolean(message.getField(3));
+        boolean host = Boolean.parseBoolean(message.getField(4));
+        String role = message.getField(5);
+
+        session.upsertPlayer(new PlayerViewData(id, message.getField(1), message.getField(2), alive, host, role));
+
+        if (id == session.getPlayerId()) {
+            session.setLocalHost(host);
+            session.setLocalAlive(alive);
+            if (role != null && !"UNKNOWN".equals(role) && !"UNASSIGNED".equals(role)) {
+                session.setLocalRole(role);
+            }
+            if (!alive && session.isInGame() && !session.isEliminatedNotified()) {
+                markLocalEliminated();
+            }
+        }
+
+        ArrayList<PlayerViewData> snapshot = session.copyPlayers();
+        if (lobbyPanel != null) {
+            lobbyPanel.refreshPlayers(snapshot);
+        }
+        if (gamePanel != null) {
+            gamePanel.refreshPlayers(snapshot);
+        }
+    }
+
+    private void handleRoomExited(String reason) {
+        session.resetRoom();
+        if (lobbyPanel != null) {
+            lobbyPanel.clearRoom();
+            lobbyPanel.showStatus(reason);
+        }
+        if (gamePanel != null) {
+            gamePanel.stopTimers();
+        }
+        if (onReturnToLobby != null) {
+            onReturnToLobby.run();
+        }
+    }
+
+    private void handlePhaseChanged(NetworkMessage message) {
+        String phaseName = message.getField(0);
+        int round = parseInt(message.getField(1), 0);
+        int duration = parseInt(message.getField(2), 0);
+
+        GamePhase next;
+        try {
+            next = GamePhase.valueOf(phaseName);
+        } catch (Exception ex) {
+            showConnectionError("Fase permainan tidak dikenali: " + phaseName);
+            return;
+        }
+
+        boolean isNewMatch = next == GamePhase.NIGHT
+            && (!session.isInGame() || message.getMatchId() != session.getCurrentMatchId());
+
+        session.setCurrentMatchId(message.getMatchId());
+        session.setCurrentPhaseId(message.getPhaseId());
+
+        if (isNewMatch) {
+            session.prepareForNewMatch();
+            if (gamePanel != null) {
+                gamePanel.resetForNewMatch();
+            }
+            if (onMatchStarted != null) {
+                onMatchStarted.run();
+            }
+        }
+
+        GamePhase oldPhase = session.getCurrentPhase();
+        session.onPhaseEntered(next, round);
+        if (gamePanel != null) {
+            gamePanel.updatePhase(oldPhase, next, round, duration);
+        }
+    }
+
+    private void handleActionResult(boolean accepted, String message) {
+        session.setNightActionPending(false);
+        if (accepted && session.locksAfterFirstNightAction()) {
+            session.setNightActionLocked(true);
+        }
+        if (gamePanel != null) {
+            gamePanel.updateActionResult(accepted, message);
+        }
+    }
+
+    private void handleVoteResult(boolean accepted, String message) {
+        session.setDayVotePending(false);
+        String displayMessage = accepted ? session.recordVoteAccepted() : message;
+        if (gamePanel != null) {
+            gamePanel.updateVoteResult(accepted, displayMessage);
+        }
+    }
+
+    private void handleChatMessage(NetworkMessage message) {
+        // Format server: id, senderName, channel, content, sentAt.
+        String sender = message.getField(1);
+        ChatChannel channel;
+        try {
+            channel = ChatChannel.valueOf(message.getField(2));
+        } catch (Exception ex) {
+            return;
+        }
+        String content = message.getField(3);
+
+        if (gamePanel != null) {
+            gamePanel.appendChatMessage(channel, sender, content);
+        }
+        if (lobbyPanel != null && channel == ChatChannel.SYSTEM_LOG) {
+            lobbyPanel.appendSystemLog(sender + ": " + content);
+        }
+    }
+
+    private void handlePlayerEliminated(NetworkMessage message) {
+        int id = parseInt(message.getField(0), -1);
+        String cause = message.getField(1);
+        boolean blocked = Boolean.parseBoolean(message.getField(2));
+        String role = message.getField(3);
+
+        if (!blocked) {
+            PlayerViewData target = session.findPlayerById(id);
+            if (target != null) {
+                target.setAlive(false);
+                target.setRole(role);
+            }
+            if (id == session.getPlayerId()) {
+                markLocalEliminated();
+            }
+        }
+        if (gamePanel != null) {
+            gamePanel.showElimination(id, cause, blocked, role);
+        }
+    }
+
+    private void markLocalEliminated() {
+        session.markLocalEliminated();
+        if (gamePanel != null) {
+            gamePanel.onLocalEliminated();
+        }
+    }
+
+    private void clearPendingActions() {
+        session.clearPendingActions();
+        if (gamePanel != null) {
+            gamePanel.refreshControls();
         }
     }
 
     @Override
     public void onDisconnected(String reason) {
         SwingUtilities.invokeLater(() -> {
+            session.resetAll();
             if (lobbyPanel != null) {
+                lobbyPanel.clearRoom();
                 lobbyPanel.showStatus(reason);
             }
             if (gamePanel != null) {
+                gamePanel.stopTimers();
                 gamePanel.showStatus(reason);
+            }
+            if (onDisconnectedToLogin != null) {
+                onDisconnectedToLogin.run();
+            }
+            if (authListener != null) {
+                authListener.onAuthFailure(reason);
             }
         });
     }
 
+    private static void runOnEdt(Runnable action) {
+        if (SwingUtilities.isEventDispatchThread()) {
+            action.run();
+        } else {
+            SwingUtilities.invokeLater(action);
+        }
+    }
+
     private void showConnectionError(String message) {
         String safeMessage = message == null ? "Terjadi kesalahan." : message;
-        if (gamePanel != null) {
+        if (session.getPlayerId() < 0 && authListener != null) {
+            authListener.onAuthFailure(safeMessage);
+            return;
+        }
+        if (session.isInGame() && gamePanel != null) {
             gamePanel.showStatus(safeMessage);
         } else if (lobbyPanel != null) {
             lobbyPanel.showStatus(safeMessage);
+        } else if (gamePanel != null) {
+            gamePanel.showStatus(safeMessage);
         }
     }
 
@@ -392,11 +599,35 @@ public class ClientController implements GameClientListener {
         }
     }
 
-    public int getPlayerId() {
-        return playerId;
-    }
+    // ---------- Query View ke ClientSession ----------
 
-    public String getUsername() {
-        return username;
-    }
+    public boolean canStartMatch() { return session.canStartMatch(); }
+    public boolean isValidRoomCode(String code) { return session.isValidRoomCode(code); }
+    public ActionType getLocalNightActionType() { return session.getLocalNightActionType(); }
+    public boolean canTargetAtNight(PlayerViewData target) { return session.canTargetAtNight(target); }
+    public boolean needsNightActionConfirmation() { return session.needsNightActionConfirmation(); }
+    public boolean canWriteChat(ChatChannel channel) { return session.canWriteChat(channel); }
+    public boolean canAccessWerewolfChat() { return session.canAccessWerewolfChat(); }
+    public boolean canAccessGhostChat() { return session.canAccessGhostChat(); }
+    public boolean canSubmitNightActionNow() { return session.canSubmitNightActionNow(); }
+    public boolean canSubmitDayVoteNow() { return session.canSubmitDayVoteNow(); }
+    public boolean hasDayVote() { return session.hasDayVote(); }
+    public String getRoleInstruction() { return session.getRoleInstruction(); }
+    public String displayRoleName(String role) { return session.displayRoleName(role); }
+    public String displayPhaseName(GamePhase phase) { return session.displayPhaseName(phase); }
+    public ArrayList<PlayerViewData> getPlayers() { return session.copyPlayers(); }
+    public PlayerViewData findPlayerById(int id) { return session.findPlayerById(id); }
+
+    public int getPlayerId() { return session.getPlayerId(); }
+    public String getUsername() { return session.getUsername(); }
+    public String getLocalRole() { return session.getLocalRole(); }
+    public String getLocalFaction() { return session.getLocalFaction(); }
+    public boolean isLocalAlive() { return session.isLocalAlive(); }
+    public boolean isLocalHost() { return session.isLocalHost(); }
+    public GamePhase getCurrentPhase() { return session.getCurrentPhase(); }
+    public int getCurrentRound() { return session.getCurrentRound(); }
+    public String getRoomCode() { return session.getRoomCode(); }
+    public String getRoomStatus() { return session.getRoomStatus(); }
+    public int getMaxPlayers() { return session.getMaxPlayers(); }
+    public GameClient getGameClient() { return client; }
 }

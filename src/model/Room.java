@@ -17,7 +17,7 @@ public class Room {
     private final int maxPlayers;
     private final ArrayList<Player> players;
 
-    private RoomStatus status;
+    private volatile RoomStatus status;
 
     public Room(int id, String roomCode, Player hostPlayer) {
         this(id, roomCode, hostPlayer, MAX_PLAYERS);
@@ -122,6 +122,20 @@ public class Room {
 
     public synchronized void close() {
         status = RoomStatus.CLOSED;
+    }
+
+    public synchronized void resetToWaiting() {
+        if (status == RoomStatus.PLAYING) {
+            status = RoomStatus.WAITING;
+        }
+    }
+
+    public synchronized void removeDisconnectedPlayers() {
+        for (int i = players.size() - 1; i >= 0; i--) {
+            if (!players.get(i).isConnected()) {
+                players.remove(i);
+            }
+        }
     }
 
     public boolean isHost(Player player) {

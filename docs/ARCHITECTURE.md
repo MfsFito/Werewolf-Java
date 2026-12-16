@@ -24,19 +24,20 @@
                     APLIKASI HOST
 +-------------------------------------------------------+
 | View (Swing GUI - EDT)                                |
-|  LoginFrame | LobbyFrame | GameFrame                  |
+|  MainFrame | view.page (Login/Lobby/Game)             |
+|  view.dialog (Confirm/CreateJoin/Dawn/Log/Reveal)     |
 +---------------------------+---------------------------+
                             |
 +---------------------------v---------------------------+
 | Controller (MVC)                                      |
-|  LoginController | HostController | ClientController  |
+|  LoginController | HostController                     |
+|  ClientController | ClientSession                     |
 +---------------------------+---------------------------+
                             |
 +---------------------------v---------------------------+
 | Service & Game Engine                                 |
-|  GameEngine | NightResolutionService | DeathResolver  |
-|  VotingService | ChatService | RoomService            |
-|  AccountService                                       |
+|  GameEngine | PhaseTimer | ChatService                |
+|  RoomService | AccountService                         |
 +---------------------------+---------------------------+
                             |
 +---------------------------v---------------------------+
@@ -47,8 +48,9 @@
                             |
 +---------------------------v---------------------------+
 | Infrastruktur (Network & Persistence)                 |
-|  GameServer | ClientHandler | ProtocolParser          |
-|  DAO / JDBC (MySQL) | PasswordUtil | AppConfig        |
+|  GameServer | ClientHandler | ServerMessageRouter     |
+|  ServerGameBroadcaster | ProtocolParser               |
+|  dao.contracts + *DaoImpl (MySQL JDBC) | PasswordUtil |
 +-------------------------------------------------------+
 
                       LAN CLIENTS
@@ -83,67 +85,79 @@ Kesepakatan kesederhanaan kode:
 
 ## 4. Struktur Package (`src/`)
 
-Struktur diselaraskan dengan 7 package datar di folder `src/` agar mudah dinavigasi dan selaras dengan dokumentasi UML:
+Struktur diselaraskan dengan 7 package utama di folder `src/` (dengan sub-package kontrak, halaman, dan dialog) agar mudah dinavigasi dan selaras dengan dokumentasi UML:
 
 ```text
 src/
 ├── Main.java
 ├── model/
-│   ├── Player.java
-│   ├── GameState.java
-│   ├── NightState.java
+│   ├── ChatMessage.java
 │   ├── DayVotingState.java
-│   ├── ProtectionState.java
-│   ├── Room.java
-│   ├── NightAction.java
-│   ├── VoteRecord.java
 │   ├── DeathEvent.java
+│   ├── GameState.java
 │   ├── MatchResult.java
-│   ├── GamePhase.java
-│   ├── Faction.java
-│   ├── RoleType.java
-│   ├── ActionType.java
-│   ├── LifeStatus.java
-│   ├── PlayerStatus.java
-│   ├── Role.java
-│   ├── VillagerRole.java
-│   ├── SeerRole.java
-│   ├── GuardianRole.java
-│   ├── HunterRole.java
-│   ├── WerewolfRole.java
-│   └── PenyesatRole.java
+│   ├── NightAction.java
+│   ├── NightState.java
+│   ├── Player.java
+│   ├── PlayerAccount.java
+│   ├── PlayerStatistics.java
+│   ├── Room.java
+│   ├── VoteRecord.java
+│   ├── contracts/              # DayActionable, DeathTriggerable, Inspectable, NightActionable
+│   ├── enums/                  # AccountStatus, ActionType, ChatChannel, ConnectionStatus, DeathCause, Faction, GamePhase, MatchOutcome, RoleType, RoomStatus, VoteType
+│   └── roles/                  # Role (abstract) dan subclass role
 ├── service/
-│   ├── GameEngine.java
-│   ├── NightResolutionService.java
-│   ├── DeathResolver.java
-│   ├── VotingService.java
+│   ├── AccountService.java
 │   ├── ChatService.java
-│   ├── RoomService.java
-│   └── AccountService.java
+│   ├── GameEngine.java
+│   ├── GameEventListener.java
+│   ├── PhaseTimer.java
+│   └── RoomService.java
 ├── network/
-│   ├── GameServer.java
 │   ├── ClientHandler.java
 │   ├── GameClient.java
+│   ├── GameClientListener.java
+│   ├── GameServer.java
+│   ├── MessageType.java
 │   ├── NetworkMessage.java
-│   └── ProtocolParser.java
+│   ├── ProtocolParser.java
+│   ├── ServerGameBroadcaster.java
+│   └── ServerMessageRouter.java
 ├── dao/
+│   ├── BaseDao.java
 │   ├── DatabaseManager.java
-│   ├── PlayerDao.java
-│   ├── MatchDao.java
-│   └── StatisticsDao.java
+│   ├── MatchDaoImpl.java
+│   ├── PlayerDaoImpl.java
+│   ├── StatisticsDaoImpl.java
+│   └── contracts/
+│       ├── MatchDao.java
+│       ├── PlayerDao.java
+│       └── StatisticsDao.java
 ├── controller/
-│   ├── LoginController.java
+│   ├── ClientController.java
+│   ├── ClientSession.java
 │   ├── HostController.java
-│   └── ClientController.java
+│   └── LoginController.java
 ├── view/
-│   ├── LoginFrame.java
-│   ├── LobbyFrame.java
-│   ├── GameFrame.java
-│   └── PlayerCardPanel.java
+│   ├── MainFrame.java
+│   ├── PlayerViewData.java
+│   ├── UiTheme.java
+│   ├── page/
+│   │   ├── LoginPanel.java
+│   │   ├── LobbyPanel.java
+│   │   ├── GamePanel.java
+│   │   ├── GameStagePanel.java
+│   │   ├── GameRosterPanel.java
+│   │   └── GameChatPanel.java
+│   └── dialog/
+│       ├── ConfirmActionDialog.java
+│       ├── CreateJoinRoomDialog.java
+│       ├── DawnResolutionDialog.java
+│       ├── FullGameLogDialog.java
+│       └── RoleRevealResultDialog.java
 └── util/
-    ├── AppConfig.java
     ├── PasswordUtil.java
-    └── ThemeUtil.java
+    └── ValidationUtil.java
 ```
 
 Nama class dapat disesuaikan seperlunya saat implementasi, selama batas tanggung jawab antar-package tetap dijaga.
@@ -429,13 +443,14 @@ Rancangan awal menganggap pemain yang terputus koneksinya sebagai tereliminasi. 
 
 ## 13. Persistensi (MySQL dan JDBC)
 
-Data yang disimpan ke database MySQL melalui layer `dao/`:
-- Data akun pemain dan hash password (`PlayerDao`).
-- Riwayat pertandingan dan hasil akhir (`MatchDao`).
-- Statistik pemain dan data read-only untuk leaderboard (`StatisticsDao`).
+Data yang disimpan ke database MySQL melalui layer `dao/` (kontrak interface CRUD di `dao/contracts/` dan implementasi turunan `BaseDao` di `dao/`):
+- Data akun pemain dan hash password (`dao.contracts.PlayerDao` / `PlayerDaoImpl`).
+- Riwayat pertandingan dan hasil akhir (`dao.contracts.MatchDao` / `MatchDaoImpl`).
+- Statistik pemain dan data read-only untuk leaderboard (`dao.contracts.StatisticsDao` / `StatisticsDaoImpl`).
 
 Ketentuan implementasi:
-- Gunakan `PreparedStatement` untuk seluruh query agar aman dari SQL Injection.
+- Setiap interface DAO menyediakan kontrak CRUD (`insert`, `findById`, `findAll`, `update`, `delete`) ditambah query domain yang dibutuhkan.
+- Seluruh query SQL disimpan sebagai konstanta `private static final String SQL_...` dan dieksekusi dengan `PreparedStatement` agar aman dari SQL Injection dan mudah dirawat.
 - Primary key tabel memakai `INT AUTO_INCREMENT` agar langsung cocok dengan tipe `int` pada domain model.
 - Hash password di `PasswordUtil` memakai `MessageDigest` (`SHA-256`) + `SecureRandom` (salt) + `Base64`, tidak pernah menyimpan password dalam plaintext.
 - Jangan menyimpan setiap update UI sementara ke database; simpan hanya data akun, hasil match, dan ringkasan statistik.

@@ -21,13 +21,14 @@ public class ClientHandler extends Thread {
     private BufferedReader reader;
     private PrintWriter writer;
 
-    private Player player;
+    private volatile Player player;
 
     private volatile boolean running;
 
     public ClientHandler(GameServer server, Socket socket) throws IOException {
         this.server = server;
         this.socket = socket;
+        setDaemon(true);
 
         this.reader = new BufferedReader(
             new InputStreamReader(
@@ -80,8 +81,9 @@ public class ClientHandler extends Thread {
     }
 
     public synchronized void sendRaw(String message) {
-        if (writer != null && running) {
-            writer.println(message);
+        if (writer != null && message != null && running) {
+            String clean = message.replace("\r", "").replace("\n", "");
+            writer.println(clean);
         }
     }
 

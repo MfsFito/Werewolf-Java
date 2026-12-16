@@ -1,6 +1,6 @@
 package service;
 
-import dao.MatchDao;
+import dao.contracts.MatchDao;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Random;
@@ -13,6 +13,9 @@ import model.NightState;
 import model.Player;
 import model.Room;
 import model.VoteRecord;
+import model.contracts.DeathTriggerable;
+import model.contracts.Inspectable;
+import model.contracts.NightActionable;
 import model.enums.ActionType;
 import model.enums.DeathCause;
 import model.enums.Faction;
@@ -28,13 +31,14 @@ import model.roles.VillagerRole;
 import model.roles.WerewolfRole;
 
 public class GameEngine {
-    private GameState state;
+    private volatile GameState state;
     private PhaseTimer phaseTimer;
     private ChatService chatService;
     private MatchDao matchDao;
-    private GameEventListener eventListener;
+    private volatile GameEventListener eventListener;
     private Random random;
     private ArrayList<DeathEvent> eliminationQueue;
+    private ArrayList<String> processedRequestIds;
     private int nightDurationSeconds;
     private int discussionDurationSeconds;
     private int votingDurationSeconds;
@@ -58,6 +62,7 @@ public class GameEngine {
         this.eventListener = null;
         this.random = new Random();
         this.eliminationQueue = new ArrayList<>();
+        this.processedRequestIds = new ArrayList<>();
         this.nightDurationSeconds = nightDurationSeconds;
         this.discussionDurationSeconds = discussionDurationSeconds;
         this.votingDurationSeconds = votingDurationSeconds;
@@ -67,15 +72,25 @@ public class GameEngine {
     }
 
     public synchronized void startMatch(Room room) {
-        if (room == null) {
+        if (room == null || room.getPlayerCount() < Room.MIN_PLAYERS) {
+            return;
+        }
+        if (state != null && !state.isFinished()) {
             return;
         }
         phaseTimer.stop();
         eliminationQueue.clear();
+        processedRequestIds.clear();
         this.matchStartedAt = LocalDateTime.now();
 
-        state = new GameState(++nextMatchId, GamePhase.LOBBY, 0, 0, MatchOutcome.ONGOING, room.getPlayers());
+        ArrayList<Player> roomPlayers = room.getPlayers();
+        for (Player player : roomPlayers) {
+            player.resetForNewMatch();
+        }
+
+        state = new GameState(++nextMatchId, GamePhase.LOBBY, 0, 0, MatchOutcome.ONGOING, roomPlayers);
         assignRandomRoles();
+        notifyRolesAssigned();
         advancePhase();
     }
 
@@ -135,6 +150,12 @@ public class GameEngine {
         if (!action.belongsToPhase(state.getPhaseId())) {
             return false;
         }
+        if (action.getRoundNumber() != state.getRoundNumber()) {
+            return false;
+        }
+        if (isDuplicateRequest(action.getActorId(), action.getRequestId())) {
+            return false;
+        }
 
         int actorId = action.getActorId();
         int targetId = action.getTargetId();
@@ -154,20 +175,42 @@ public class GameEngine {
             return false;
         }
 
+        if (!(role instanceof NightActionable)) {
+            return false;
+        }
+
         NightState night = state.getNightState();
-        if (!role.executeNightAction(night, action, target)) {
+        NightActionable nightRole = (NightActionable) role;
+        if (!nightRole.executeNightAction(night, action, target)) {
             return false;
         }
 
         night.addAction(action);
+        recordRequestId(actorId, action.getRequestId());
         return true;
     }
 
     public synchronized boolean submitDayVote(VoteRecord vote) {
+        if (state == null) {
+            return false;
+        }
+        return submitDayVote(vote, state.getPhaseId(), 0);
+    }
+
+    public synchronized boolean submitDayVote(VoteRecord vote, int phaseId, int requestId) {
         if (state == null || vote == null) {
             return false;
         }
         if (state.getGamePhase() != GamePhase.DAY_VOTING) {
+            return false;
+        }
+        if (phaseId != state.getPhaseId()) {
+            return false;
+        }
+        if (isDuplicateRequest(vote.getVoterId(), requestId)) {
+            return false;
+        }
+        if (vote.getVoterId() == vote.getTargetId()) {
             return false;
         }
 
@@ -177,7 +220,34 @@ public class GameEngine {
             return false;
         }
 
-        return state.getDayVotingState().castVote(vote.getVoterId(), vote.getTargetId());
+        boolean accepted = state.getDayVotingState().castVote(vote.getVoterId(), vote.getTargetId());
+        if (accepted) {
+            recordRequestId(vote.getVoterId(), requestId);
+        }
+        return accepted;
+    }
+
+    public synchronized void handlePlayerDisconnect(int playerId) {
+        if (state == null || state.isFinished()) {
+            return;
+        }
+        Player player = state.findPlayerById(playerId);
+        if (player == null || !player.isAlive()) {
+            return;
+        }
+
+        eliminationQueue.add(new DeathEvent(playerId, DeathCause.DISCONNECT));
+        ArrayList<DeathEvent> resolvedEvents = processEliminations();
+        state.getNightState().removeVotesFor(playerId);
+        state.getDayVotingState().removeVotesFor(playerId);
+        if (!resolvedEvents.isEmpty()) {
+            notifyEliminationsResolved(state.getGamePhase(), resolvedEvents);
+        }
+
+        MatchOutcome outcome = checkWinCondition();
+        if (outcome != MatchOutcome.ONGOING) {
+            finishMatch(outcome);
+        }
     }
 
     public synchronized void resolveNight() {
@@ -192,11 +262,14 @@ public class GameEngine {
         }
 
         for (NightAction action : night.getActions()) {
-            if (action.getActionType() == ActionType.INSPECT) {
-                boolean isWerewolf = resolveSeerInspection(action.getActorId(), action.getTargetId());
-                String verdict = isWerewolf ? "WEREWOLF" : "NOT_WEREWOLF";
-                notifyPrivateNotice(action.getActorId(), "Target " + action.getTargetId() + " terdeteksi " + verdict);
+            if (action.getActionType() != ActionType.INSPECT) {
+                continue;
             }
+            boolean isWerewolf = resolveSeerInspection(action.getActorId(), action.getTargetId());
+            String verdict = isWerewolf ? "WEREWOLF" : "BUKAN WEREWOLF";
+            Player target = state.findPlayerById(action.getTargetId());
+            String targetName = (target == null) ? ("Pemain #" + action.getTargetId()) : target.getDisplayName();
+            notifyPrivateNotice(action.getActorId(), targetName + " terdeteksi " + verdict + ".");
         }
 
         ArrayList<DeathEvent> resolvedEvents = new ArrayList<>();
@@ -277,8 +350,9 @@ public class GameEngine {
             target.eliminate();
             resolvedEvents.add(event);
 
-            if (target.getRole() != null) {
-                int triggeredTargetId = target.getRole().onEliminated();
+            if (event.getCause() != DeathCause.DISCONNECT && target.getRole() instanceof DeathTriggerable) {
+                DeathTriggerable triggerRole = (DeathTriggerable) target.getRole();
+                int triggeredTargetId = triggerRole.onEliminated();
                 if (triggeredTargetId != -1) {
                     eliminationQueue.add(new DeathEvent(triggeredTargetId, DeathCause.HUNTER_TRIGGER));
                 }
@@ -349,6 +423,7 @@ public class GameEngine {
             phaseTimer.start(discussionDurationSeconds, () -> advancePhase());
         } else if (current == GamePhase.DAY_DISCUSSION) {
             state.getDayVotingState().reset();
+            processedRequestIds.clear();
             state.changePhase(GamePhase.DAY_VOTING);
             notifyPhaseChanged(GamePhase.DAY_VOTING, state.getRoundNumber(), state.getPhaseId(), votingDurationSeconds);
             phaseTimer.start(votingDurationSeconds, () -> advancePhase());
@@ -372,40 +447,97 @@ public class GameEngine {
 
         Player seer = state.findPlayerById(seerId);
         Player target = state.findPlayerById(targetId);
-        if (seer == null || seer.getRole() == null) {
+        if (seer == null || !(seer.getRole() instanceof Inspectable)) {
             return false;
         }
 
-        return seer.getRole().inspect(target, state.getNightState().getFramerTargetId());
+        Inspectable inspector = (Inspectable) seer.getRole();
+        return inspector.inspect(target, state.getNightState().getFramerTargetId());
     }
 
     public synchronized void finishMatch(MatchOutcome outcome) {
         phaseTimer.stop();
-        if (state != null) {
-            state.setOutcome(outcome);
-            state.changePhase(GamePhase.FINISHED);
-            Faction winner = (outcome == MatchOutcome.HERO_WIN)
-                ? Faction.HERO
-                : (outcome == MatchOutcome.VILLAIN_WIN ? Faction.VILLAIN : null);
-            MatchResult result = new MatchResult(
-                state.getMatchId(),
-                winner,
-                outcome,
-                matchStartedAt,
-                LocalDateTime.now(),
-                state.getRoundNumber()
-            );
-            notifyMatchFinished(result);
+        if (state == null || state.isFinished()) {
+            return;
+        }
+        state.setOutcome(outcome);
+        state.changePhase(GamePhase.FINISHED);
+        Faction winner = (outcome == MatchOutcome.HERO_WIN)
+            ? Faction.HERO
+            : (outcome == MatchOutcome.VILLAIN_WIN ? Faction.VILLAIN : null);
+        LocalDateTime startedAt = (matchStartedAt != null) ? matchStartedAt : LocalDateTime.now();
+        MatchResult result = new MatchResult(
+            state.getMatchId(),
+            winner,
+            outcome,
+            startedAt,
+            LocalDateTime.now(),
+            state.getRoundNumber()
+        );
+        persistMatchResult(result);
+        notifyMatchFinished(result);
+    }
+
+    private void persistMatchResult(MatchResult result) {
+        if (matchDao == null || state == null) {
+            return;
+        }
+        ArrayList<Integer> accountIds = new ArrayList<>();
+        ArrayList<Faction> factions = new ArrayList<>();
+        ArrayList<RoleType> roleTypes = new ArrayList<>();
+
+        for (Player player : state.getPlayers()) {
+            if (player.getAccount() != null && player.getAccount().getId() > 0 && player.getRole() != null) {
+                accountIds.add(player.getAccount().getId());
+                factions.add(player.getRole().getFaction());
+                roleTypes.add(player.getRole().getRoleType());
+            }
+        }
+
+        try {
+            if (!accountIds.isEmpty()) {
+                matchDao.saveResult(result, accountIds, factions, roleTypes);
+            } else {
+                matchDao.insert(result);
+            }
+        } catch (Exception e) {
+            // ponytail: kegagalan DB tidak memutus permainan LAN; cukup dicatat di stderr.
+            System.err.println("Gagal menyimpan hasil pertandingan: " + e.getMessage());
         }
     }
 
     private void startNextNight() {
         state.setRoundNumber(state.getRoundNumber() + 1);
         state.getNightState().resetForNextNight();
+        processedRequestIds.clear();
+        for (Player player : state.getPlayers()) {
+            if (player.getRole() != null) {
+                player.getRole().onNightStart();
+            }
+        }
         livingCountAtRoundStart = state.getLivingPlayers().size();
         state.changePhase(GamePhase.NIGHT);
         notifyPhaseChanged(GamePhase.NIGHT, state.getRoundNumber(), state.getPhaseId(), nightDurationSeconds);
         phaseTimer.start(nightDurationSeconds, () -> advancePhase());
+    }
+
+    private boolean isDuplicateRequest(int playerId, int requestId) {
+        if (requestId <= 0) {
+            return false;
+        }
+        return processedRequestIds.contains(playerId + ":" + requestId);
+    }
+
+    private void recordRequestId(int playerId, int requestId) {
+        if (requestId > 0) {
+            processedRequestIds.add(playerId + ":" + requestId);
+        }
+    }
+
+    private void notifyRolesAssigned() {
+        if (eventListener != null && state != null) {
+            eventListener.onRolesAssigned(state);
+        }
     }
 
     private void notifyPhaseChanged(GamePhase phase, int roundNumber, int phaseId, int durationSeconds) {

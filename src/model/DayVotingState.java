@@ -21,24 +21,13 @@ public class DayVotingState {
         if (vote == null) {
             return false;
         }
-
-        int existingIndex = findVoteIndexByVoter(vote.getVoterId());
-        if (existingIndex != -1) {
-            if (votes.get(existingIndex).isLocked()) {
-                return false;
-            }
-            votes.set(existingIndex, vote);
-        } else {
-            votes.add(vote);
-        }
-
-        if (vote.isLocked()) {
-            lockedCount++;
-        }
-        return true;
+        return castVote(vote.getVoterId(), vote.getTargetId());
     }
 
     public boolean castVote(int voterId, int targetId) {
+        if (voterId <= 0 || targetId <= 0 || voterId == targetId) {
+            return false;
+        }
         VoteRecord existing = findVoteByVoter(voterId);
         if (existing != null) {
             if (existing.isLocked()) {
@@ -53,6 +42,19 @@ public class DayVotingState {
 
         votes.add(new VoteRecord(voterId, targetId, VoteType.DAY_LYNCH));
         return true;
+    }
+
+    public void removeVotesFor(int playerId) {
+        for (int i = votes.size() - 1; i >= 0; i--) {
+            VoteRecord vote = votes.get(i);
+            if (vote.getVoterId() != playerId && vote.getTargetId() != playerId) {
+                continue;
+            }
+            if (vote.isLocked() && lockedCount > 0) {
+                lockedCount--;
+            }
+            votes.remove(i);
+        }
     }
 
     public int resolveVote() {

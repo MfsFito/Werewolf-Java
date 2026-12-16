@@ -32,7 +32,7 @@ Di sebuah desa terpencil, kawanan **Serigala** bersembunyi di antara **Warga Des
 
 - **Kerahasiaan Peran Mutlak**: Kartu pemain lain tidak pernah membocorkan peran mereka hingga permainan berakhir atau mereka dieksekusi.
 - **Atmosfer Malam & Siang Dinamis**: Transisi visual otomatis antara **tema gelap (Fase Malam)** dan **tema terang (Fase Siang)** lengkap dengan timer hitung mundur yang memicu adrenalin.
-- **Bisa Main Sendiri atau Ramai-Ramai**: Latih strategi melawan **Bot** secara offline, atau ajak teman bermain bersama lewat **LAN / Hotspot** dalam satu jaringan.
+- **Multiplayer LAN / Hotspot (Host-Authoritative)**: Bermain bersama teman dalam satu jaringan lokal (Wi-Fi/hotspot) di mana Host menjalankan server otoritatif dan mengatur jalannya permainan.
 - **Rekam Jejak & Persaingan**: Setiap kemenangan tercatat di database untuk membangun **Statistik Peran**, **Riwayat Pertandingan**, dan posisi di **Leaderboard**.
 
 ---
@@ -69,17 +69,17 @@ flowchart LR
 
 ### Mode Permainan
 
-| Mode                             | Deskripsi                                                                                                                                                      | Target Tahap           |
-| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------- |
-| **Lawan Bot (Solo)**       | Satu pemain manusia di satu komputer melawan 5-11 bot otomatis yang berjalan di thread masing-masing dengan jeda keputusan acak. Tanpa butuh koneksi jaringan. | Tahap 1 *(Wajib)*    |
-| **Online (LAN / Hotspot)** | Bermain bersama teman di beberapa laptop dalam satu Wi-Fi/hotspot. Host sekaligus bertindak sebagai server (menampilkan IP & Port untuk bergabung).            | Tahap 3 *(Opsional)* |
+| Mode                              | Deskripsi                                                                                                                                                              | Status |
+| :-------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----- |
+| **Play Online (Dedicated Server)** | Seluruh pemain terhubung ke server terpusat tanpa GUI (`ServerMain`, misalnya di VPS/SSH Instabox) melalui IP/domain & port TCP (atau SSH tunnel).                     | Aktif  |
+| **LAN (Hotspot / Wi-Fi)**          | Bermain bersama 6-12 teman dalam satu Wi-Fi/hotspot. Salah satu pemain menyalakan **Server Host** lokal dari layar Login, lalu teman lain bergabung memakai IP LAN Host. | Aktif  |
 
 ### Fitur Pendukung
 
-- **Akun & Profil Pemain**: Registrasi, login (password hash SHA-256 + salt), serta statistik pribadi (total main, total menang, dan kemenangan per peran).
-- **Room & Lobby Fleksibel**: Host dapat mengatur jumlah pemain (6-12), durasi tiap fase, komposisi peran aktif, dan mengisi slot kosong dengan bot.
-- **Riwayat & Leaderboard**: Lacak histori pertandingan pribadi dan bersaing menuju peringkat teratas.
-- **Panel Admin** *(Tahap 2)*: Kelola daftar peran & aturan default, aktif/nonaktifkan akun, serta pantau statistik kemenangan global tiap kubu.
+- **Akun & Profil Pemain**: Registrasi dan login dengan hash password SHA-256 + salt tersimpan di MySQL melalui pola DAO (Interface + Impl).
+- **Room & Lobby**: Host membuat room dengan kode 6 digit, mengelola daftar pemain (termasuk mengeluarkan pemain), dan memulai pertandingan saat minimal 6 pemain terhubung.
+- **Chat Multi-Kanal**: Kanal `PUBLIC` (diskusi siang), `WEREWOLF` (malam), `GHOST` (pemain gugur saat match aktif), dan `SYSTEM_LOG` (kronik desa read-only).
+- **Persistensi Match & Statistik**: Hasil pertandingan, partisipan, dan statistik pemain disimpan ke MySQL lewat transaksi JDBC (`commit` & `rollback`).
 
 ---
 
@@ -118,41 +118,47 @@ flowchart LR
 ### Struktur Folder
 
 ```text
-Werewolf-java/
+Werewolf-Java/
 ├── .gitignore
 ├── GEMINI.md                    # Aturan gaya penulisan repository
 ├── README.md
-├── docs/                        # Dokumentasi & 3 Diagram UML (Use Case, ERD, Class Diagram)
+├── docs/                        # Dokumentasi arsitektur, PRD, algoritma, wireframe & UML
 │   └── README.md
-├── lib/                         # Driver eksternal (mysql-connector-j-*.jar - di-track Git)
-├── resources/                   # Aset (logo, ikon, avatar, latar) & konfigurasi koneksi DB
+├── lib/                         # Driver eksternal (mysql-connector-j-*.jar)
+├── resources/                   # Aset (logo, avatar, ikon UI, latar) & konfigurasi koneksi DB
 │   ├── avatars/                 # roles/, villagers/, & spritesheets/ (512x512)
-│   ├── backgrounds/             # Latar desa malam, desa siang, & menu utama
+│   ├── backgrounds/             # Latar lobby (01), malam (02), siang (03), menu (04), fajar (05)
+│   ├── icons/                   # Ikon atomik UI (fase, timer, host, chat, kronik, kemenangan)
 │   ├── Werewolf Hollow Night Logo.png
 │   └── db.properties.example    # Template konfigurasi MySQL lokal
-├── sql/                         # Skrip DDL skema tabel & seed data MySQL
+├── sql/                         # Skrip DDL skema tabel MySQL (schema.sql)
 └── src/
-    ├── model/                   # [M] Pure OOP Entities (Role, Player, Game, User, Phase)
-    ├── service/                 # [Use Case] GameEngine, PhaseTimer, Bot Thread, Services
-    ├── dao/                     # [DAO / JDBC] DatabaseConnection & DAO per tabel
-    ├── controller/              # [C] Penghubung View <-> Service & dispatch ke EDT
-    ├── view/                    # [V] GUI javax.swing (JFrame, JPanel, JDialog, PlayerCard)
-    ├── network/                 # [LAN Socket] GameServer, ClientHandler, GameClient, Message
-    └── util/                    # Helper (PasswordUtil SHA-256, ConfigUtil, ThemeUtil)
+    ├── Main.java                # Entry point aplikasi desktop GUI (Play Online & LAN Host)
+    ├── ServerMain.java          # Entry point Dedicated Server tanpa GUI (untuk VPS / SSH)
+    ├── model/                   # [M] Pure OOP Entities, contracts/, enums/, roles/
+    ├── service/                 # [Use Case] GameEngine, PhaseTimer, Account/Room/ChatService
+    ├── dao/                     # [DAO / JDBC] BaseDao, DatabaseManager, *DaoImpl
+    │   └── contracts/           # Interface CRUD DAO (PlayerDao, MatchDao, StatisticsDao)
+    ├── controller/              # [C] Login/Host/ClientController & ClientSession (EDT)
+    ├── view/                    # [V] MainFrame, PlayerViewData, UiTheme
+    │   ├── page/                # Halaman (LoginPanel, LobbyPanel, GamePanel & sub-panel)
+    │   └── dialog/              # Dialog (ConfirmAction, CreateJoinRoom, Dawn, Log, Reveal)
+    ├── network/                 # [LAN Socket] GameServer, ClientHandler, GameClient, Router, Broadcaster
+    └── util/                    # Helper (PasswordUtil SHA-256, ValidationUtil)
 ```
 
 <details>
 <summary><strong>Pemetaan Konsep OOP, JDBC, Multithreading & GUI Swing</strong></summary>
 
-| Konsep                          | Penerapan di Werewolf: Hollow Night                                                                                                                                                                                                                                   |
-| :------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Abstraction**           | `abstract class Role` dan `abstract class Player` dengan method abstrak (`nightAction()`, `onDeath()`, `chooseTarget()`), serta kontrak DAO.                                                                                                                |
-| **Inheritance**           | Setiap subclass peran yang ditetapkan tim mewarisi `Role`; `HumanPlayer` dan `BotPlayer` mewarisi `Player`.                                                                                                                                                   |
-| **Polymorphism**          | `GameEngine` memanggil aksi peran dan pemilihan target secara polimorfik melalui referensi `Role` dan `Player`, serta evaluasi kondisi menang per kubu.                                                                                                         |
-| **Encapsulation**         | Status hidup, peran rahasia, dan perolehan suara bersifat `private` dan hanya diubah lewat method tervalidasi.                                                                                                                                                      |
-| **JDBC & DAO**            | Driver `mysql-connector-j` di `lib/`, satu DAO per tabel, `PreparedStatement`, serta transaksi `commit` & `rollback`.                                                                                                                                       |
-| **Multithreading**        | Thread terpisah untuk **Timer Fase**, **Bot**, dan **DAO/Network**; pengamanan shared state memakai **`synchronized`** & **`volatile`**; pembaruan komponen UI pada **EDT** melalui **`SwingUtilities.invokeLater`**. |
-| **GUI (`javax.swing`)** | Komponen 3 lapis: top-level (`JFrame`, `JDialog`), intermediate (`JPanel`, `JTable`, `JTabbedPane`, `PlayerCard`), dan atomic (`JButton`, `JLabel`, `JProgressBar`).                                                                                |
+| Konsep                          | Penerapan di Werewolf: Hollow Night                                                                                                                                                                                                               |
+| :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Abstraction**           | `abstract class Role`, kontrak aksi di `model/contracts/`, `abstract class BaseDao`, serta interface CRUD DAO di `dao/contracts/` (`PlayerDao`, `MatchDao`, `StatisticsDao`).                                                                     |
+| **Inheritance**           | Subclass peran mewarisi `Role`; `PlayerDaoImpl`, `MatchDaoImpl`, dan `StatisticsDaoImpl` mewarisi `BaseDao` serta mengimplementasikan kontrak DAO masing-masing.                                                                                 |
+| **Polymorphism**          | `GameEngine` memanggil aksi malam, inspeksi, dan efek kematian secara polimorfik melalui `Role` dan kontraknya; `AccountService` & `GameEngine` bergantung pada interface DAO.                                                                    |
+| **Encapsulation**         | Status hidup, peran rahasia, dan perolehan suara bersifat `private` dan hanya diubah lewat method tervalidasi.                                                                                                                                    |
+| **JDBC & DAO**            | Driver `mysql-connector-j` di `lib/`, interface CRUD + implementasi per tabel, query `PreparedStatement` dalam konstanta `final`, serta transaksi `commit` & `rollback`.                                                                          |
+| **Multithreading**        | Thread terpisah untuk **PhaseTimer**, **GameServer/ClientHandler**, **GameClient**, dan **SwingWorker**; pengamanan shared state memakai **`synchronized`** & **`volatile`**; pembaruan UI pada **EDT** melalui **`SwingUtilities.invokeLater`**. |
+| **GUI (`javax.swing`)** | Komponen 3 lapis: top-level (`MainFrame`, `view/dialog/*`), halaman & kontainer (`view/page/*`, `JTabbedPane`, `JScrollPane`), dan komponen atomik (`JButton`, `JLabel`, `JList`, `JTextField`).                                                 |
 
 </details>
 
@@ -185,13 +191,14 @@ Werewolf-java/
    ```
 2. **Siapkan database MySQL**
 
-   - Buat database `werewolf_db` di MySQL lokal.
-   - Jalankan skrip DDL/seed yang tersedia di folder `sql/`.
+   - Buat database `werewolf` di MySQL lokal.
+   - Jalankan skrip DDL pada [`sql/schema.sql`](sql/schema.sql).
 3. **Konfigurasi koneksi database**
 
    - Salin [`resources/db.properties.example`](resources/db.properties.example) menjadi `resources/db.properties`.
-   - Sesuaikan `db.url`, `db.username`, dan `db.password` *(file `resources/db.properties` sudah di-ignore Git)*.
-4. **Kompilasi & Jalankan (setelah `src/Main.java` tersedia)**
+   - Sesuaikan `db.url`, `db.user`, dan `db.password` *(file `resources/db.properties` sudah di-ignore Git)*.
+   - Letakkan driver JDBC `mysql-connector-j-*.jar` di dalam folder `lib/`.
+4. **Kompilasi & Jalankan**
 
    **Windows (PowerShell):**
 
@@ -202,12 +209,15 @@ Werewolf-java/
    java -cp "bin;lib/*;resources" Main
    ```
 
-   **Linux / macOS:**
+   **Linux / macOS (termasuk Dedicated Server di SSH / Instabox):**
 
    ```bash
    mkdir -p bin
    javac -cp "lib/*" -d bin $(find src -name "*.java")
+   # Jalankan aplikasi desktop:
    java -cp "bin:lib/*:resources" Main
+   # Atau jalankan Dedicated Server headless (port opsional, default 5000):
+   java -cp "bin:lib/*:resources" ServerMain 5000
    ```
 
 </details>

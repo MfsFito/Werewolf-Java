@@ -7,7 +7,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
-
+ 
 public final class DatabaseManager {
     private static final String CONFIG_PROPERTY = "werewolf.db.config";
     private static final String DEFAULT_CONFIG_RESOURCE = "/db.properties";
@@ -18,8 +18,13 @@ public final class DatabaseManager {
     public static Connection getConnection() throws SQLException {
         Properties properties = loadProperties();
         String url = requiredProperty(properties, "db.url");
-        String username = requiredProperty(properties, "db.user");
-        String password = requiredProperty(properties, "db.password");
+        String username = optionalProperty(properties, "db.user");
+        if (username == null || username.trim().isEmpty()) {
+            username = requiredProperty(properties, "db.username");
+        } else {
+            username = username.trim();
+        }
+        String password = properties.getProperty("db.password", "");
         return DriverManager.getConnection(url, username, password);
     }
 
@@ -48,6 +53,10 @@ public final class DatabaseManager {
         } catch (IOException e) {
             throw new SQLException("Unable to read database configuration from the classpath.", e);
         }
+    }
+
+    private static String optionalProperty(Properties properties, String key) {
+        return properties.getProperty(key);
     }
 
     private static String requiredProperty(Properties properties, String key) throws SQLException {

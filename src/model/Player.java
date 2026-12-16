@@ -9,13 +9,13 @@ public class Player {
 
     private final int id;
     private final PlayerAccount account;
-    private String displayName;
+    private volatile String displayName;
 
-    private boolean isHost;
-    private boolean alive;
+    private volatile boolean isHost;
+    private volatile boolean alive;
 
-    private ConnectionStatus connectionStatus;
-    private Role role;
+    private volatile ConnectionStatus connectionStatus;
+    private volatile Role role;
 
     public Player(
             int id,
@@ -65,6 +65,11 @@ public class Player {
 
     public void eliminate() {
         alive = false;
+    }
+
+    public void resetForNewMatch() {
+        this.alive = true;
+        this.role = null;
     }
 
     public ConnectionStatus getConnectionStatus() {

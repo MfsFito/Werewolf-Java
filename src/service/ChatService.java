@@ -103,7 +103,9 @@ public class ChatService {
                     && phase == GamePhase.NIGHT;
 
             case GHOST:
-                return !player.isAlive();
+                return !player.isAlive()
+                    && phase != GamePhase.LOBBY
+                    && phase != GamePhase.FINISHED;
 
             case SYSTEM_LOG:
                 return false;
@@ -152,5 +154,10 @@ public class ChatService {
 
     public synchronized ArrayList<ChatMessage> getAllMessages() {
         return new ArrayList<>(messages);
+    }
+
+    public synchronized void clear() {
+        messages.clear();
+        nextMessageId = 0;
     }
 }

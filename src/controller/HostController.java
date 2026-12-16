@@ -15,9 +15,9 @@ public class HostController {
 
     private final GameServer server;
 
-    private ClientController localController;
+    private volatile ClientController localController;
 
-    private int port;
+    private volatile int port;
 
     public HostController(
             AccountService accountService,
@@ -47,6 +47,10 @@ public class HostController {
             throw new IOException("Server belum dijalankan.");
         }
 
+        if (localController != null) {
+            localController.disconnect();
+        }
+
         GameClient client = new GameClient();
 
         localController = new ClientController(client);
@@ -60,6 +64,7 @@ public class HostController {
     public void stopServer() {
         if (localController != null) {
             localController.disconnect();
+            localController = null;
         }
 
         server.stopServer();

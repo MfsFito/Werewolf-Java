@@ -10,7 +10,7 @@
 
 Werewolf: Hollow Night adalah game social deduction desktop berbasis Java. Pemain bergabung ke sebuah room melalui jaringan LAN, menerima role secara privat, lalu bermain dalam siklus malam dan siang untuk menemukan atau mengalahkan faksi lawan.
 
-Host menjadi otoritas utama permainan. Host menjalankan game engine dan server room. Pemain lain terhubung sebagai client. Bot sederhana boleh ditambahkan Host untuk mengisi slot kosong, tetapi bot bukan aktor wajib dan bukan fokus MVP.
+Host menjadi otoritas utama permainan. Host menjalankan game engine dan server room. Pemain lain terhubung sebagai client. Mode Bot tidak diimplementasikan pada versi ini.
 
 ## 2. Tujuan MVP
 
@@ -37,10 +37,11 @@ Host menjadi otoritas utama permainan. Host menjalankan game engine dan server r
 - Voting rahasia dengan aturan perubahan dan penguncian suara.
 - Timer fase yang dikendalikan Host.
 - Eliminasi, reveal role, efek Hunter, dan kondisi kemenangan.
-- Bot sederhana opsional sebagai pengisi slot yang ditambahkan Host.
 - Register, login, logout, statistik, riwayat match, dan leaderboard read-only.
 
 ### 3.2 Tidak termasuk MVP
+
+- Mode Bot / AI pemain otomatis.
 
 - Role Neutral.
 - Sniper atau role tambahan lain.
@@ -59,8 +60,8 @@ Pengguna yang mendaftar/login, bergabung ke room, menerima role, menggunakan kem
 ### 4.2 Host
 Player yang membuat dan mengelola room serta menjalankan server authoritative. Host juga dapat ikut bermain jika desain implementasi room mengizinkan.
 
-### 4.3 Bot Filler (opsional)
-Pemain otomatis sederhana yang hanya ditambahkan Host untuk mengisi slot kosong. Bot bukan aktor utama pada Use Case diagram dan tidak menggunakan API AI.
+### 4.3 Catatan Bot
+Pemain otomatis (Bot) sengaja tidak disertakan pada implementasi saat ini; fokus penuh pada permainan multiplayer LAN antar pemain manusia.
 
 ## 5. Parameter Permainan
 

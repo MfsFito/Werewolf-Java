@@ -21,11 +21,14 @@ public class GameClient implements Runnable {
     private Thread readerThread;
 
     private volatile boolean connected;
+    private volatile boolean intentionalDisconnect;
+    private int connectionId;
 
-    private GameClientListener listener;
+    private volatile GameClientListener listener;
 
     public GameClient() {
         connected = false;
+        connectionId = 0;
     }
 
     public synchronized void setListener(GameClientListener listener) {
@@ -37,26 +40,44 @@ public class GameClient implements Runnable {
             return;
         }
 
-        socket = new Socket();
-        socket.connect(new InetSocketAddress(host, port), 5000);
+        intentionalDisconnect = false;
+        int myConnectionId = ++connectionId;
+        Socket newSocket = new Socket();
+        BufferedReader localReader;
+        try {
+            newSocket.connect(new InetSocketAddress(host, port), 5000);
 
-        reader = new BufferedReader(
-            new InputStreamReader(
-                socket.getInputStream(),
+            localReader = new BufferedReader(
+                new InputStreamReader(
+                    newSocket.getInputStream(),
+                    StandardCharsets.UTF_8
+                )
+            );
+
+            writer = new PrintWriter(
+                newSocket.getOutputStream(),
+                true,
                 StandardCharsets.UTF_8
-            )
-        );
+            );
 
-        writer = new PrintWriter(
-            socket.getOutputStream(),
-            true,
-            StandardCharsets.UTF_8
-        );
-
-        connected = true;
+            reader = localReader;
+            socket = newSocket;
+            connected = true;
+        } catch (IOException e) {
+            try {
+                newSocket.close();
+            } catch (IOException ignored) {
+                // Socket gagal dibuka.
+            }
+            socket = null;
+            reader = null;
+            writer = null;
+            connected = false;
+            throw e;
+        }
 
         readerThread = new Thread(
-            this,
+            () -> readLoop(myConnectionId, localReader),
             "werewolf-client-reader"
         );
 
@@ -78,38 +99,55 @@ public class GameClient implements Runnable {
 
     @Override
     public void run() {
+        readLoop(connectionId, this.reader);
+    }
+
+    private void readLoop(int myConnectionId, BufferedReader localReader) {
         String line;
 
         try {
-            while (connected && (line = reader.readLine()) != null) {
+            while (isCurrentConnection(myConnectionId) && localReader != null && (line = localReader.readLine()) != null) {
                 try {
                     NetworkMessage message = ProtocolParser.parse(line);
-
                     GameClientListener currentListener = listener;
-
                     if (currentListener != null) {
                         currentListener.onMessage(message);
                     }
-
                 } catch (IllegalArgumentException e) {
                     // Pesan tidak valid diabaikan.
                 }
             }
-
         } catch (IOException e) {
             // Koneksi terputus.
         } finally {
-            disconnect();
-
+            boolean shouldNotify = closeIfCurrent(myConnectionId);
             GameClientListener currentListener = listener;
-
-            if (currentListener != null) {
+            if (shouldNotify && currentListener != null) {
                 currentListener.onDisconnected("Koneksi ke Host terputus.");
             }
         }
     }
 
+    private synchronized boolean isCurrentConnection(int myConnectionId) {
+        return connected && connectionId == myConnectionId;
+    }
+
+    private synchronized boolean closeIfCurrent(int myConnectionId) {
+        if (connectionId != myConnectionId) {
+            return false;
+        }
+        boolean wasIntentional = intentionalDisconnect;
+        closeResources();
+        return !wasIntentional;
+    }
+
     public synchronized void disconnect() {
+        connectionId++;
+        intentionalDisconnect = true;
+        closeResources();
+    }
+
+    private synchronized void closeResources() {
         connected = false;
 
         try {

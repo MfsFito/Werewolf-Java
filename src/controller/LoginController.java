@@ -1,50 +1,43 @@
 package controller;
 
-import java.nio.ByteBuffer;
-import java.nio.CharBuffer;
-import java.nio.charset.CharacterCodingException;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.concurrent.ExecutionException;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import model.PlayerAccount;
 import model.enums.AccountStatus;
-import network.GameClient;
-import view.LoginPanel;
 import view.MainFrame;
+import view.page.LoginPanel;
 
-public final class LoginController {
-    private final GameClient client;
+public final class LoginController implements ClientController.AuthListener {
+    private static final String ONLINE_DISCOVERY_URL =
+            "https://8080-agrgbtkaebt7b2jdv3pfvoyp2a.instabox.tech/endpoint.txt";
+
+    private final ClientController clientController;
     private final MainFrame mainFrame;
     private final LoginPanel loginPanel;
-    private volatile boolean connectedToHost;
-    private int nextRequestId;
+    private String lastUsername = "";
 
-    public LoginController(GameClient client, MainFrame mainFrame, LoginPanel loginPanel) {
-        if (client == null || mainFrame == null || loginPanel == null) {
-            throw new IllegalArgumentException("Client, main frame, and login panel are required.");
+    public LoginController(ClientController clientController, MainFrame mainFrame, LoginPanel loginPanel) {
+        if (clientController == null || mainFrame == null || loginPanel == null) {
+            throw new IllegalArgumentException("ClientController, main frame, and login panel are required.");
         }
-        this.client = client;
+        this.clientController = clientController;
         this.mainFrame = mainFrame;
         this.loginPanel = loginPanel;
-        this.connectedToHost = false;
-        this.nextRequestId = 1;
-        mainFrame.setGameClient(client);
-        client.setMessageListener(this::handleServerMessage);
-        loginPanel.getLoginButton().addActionListener(event -> loginFromForm());
-        loginPanel.getRegisterButton().addActionListener(event -> registerFromForm());
-    }
+        mainFrame.setGameClient(clientController.getGameClient());
+        clientController.setAuthListener(this);
 
-    public boolean connectToHost(String ip, int port) {
-        if (ip == null || ip.trim().isEmpty() || port < 1 || port > 65535) {
-            return false;
-        }
-        if (SwingUtilities.isEventDispatchThread()) {
-            throw new IllegalStateException("Host connections must run outside the Swing EDT.");
-        }
-        return client.connect(ip.trim(), port);
+        loginPanel.setOnLogin(() -> loginFromForm());
+        loginPanel.setOnRegister(() -> registerFromForm());
+        loginPanel.setOnHostMode(() -> startHostServer());
     }
 
     public void login(String username, char[] password) {
@@ -55,7 +48,10 @@ public final class LoginController {
         if (!validateConnectionFields()) {
             return;
         }
-        submitRequest("LOGIN", encode(username.trim()) + ":" + encode(password));
+        String cleanUsername = username.trim();
+        lastUsername = cleanUsername;
+        String rawPassword = new String(password);
+        connectAndSend(() -> clientController.login(cleanUsername, rawPassword));
     }
 
     public void register(String username, String displayName, char[] password) {
@@ -68,9 +64,11 @@ public final class LoginController {
         if (!validateConnectionFields()) {
             return;
         }
-        submitRequest(
-                "REGISTER",
-                encode(username.trim()) + ":" + encode(displayName.trim()) + ":" + encode(password));
+        String cleanUsername = username.trim();
+        String cleanDisplayName = displayName.trim();
+        lastUsername = cleanUsername;
+        String rawPassword = new String(password);
+        connectAndSend(() -> clientController.register(cleanUsername, rawPassword, cleanDisplayName));
     }
 
     public void register(String username, char[] password) {
@@ -78,12 +76,87 @@ public final class LoginController {
     }
 
     public void logout() {
-        connectedToHost = false;
         loginPanel.setBusy(true);
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() {
-                client.disconnect();
+                clientController.disconnect();
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                loginPanel.setBusy(false);
+                mainFrame.setCurrentAccount(null);
+                loginPanel.clearPasswordFields();
+                mainFrame.showLogin();
+                loginPanel.showMessage("Anda telah keluar.");
+            }
+        }.execute();
+    }
+
+    @Override
+    public void onAuthSuccess(int playerId, String displayName) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> onAuthSuccess(playerId, displayName));
+            return;
+        }
+        loginPanel.setBusy(false);
+        loginPanel.clearPasswordFields();
+
+        String safeName = displayName == null || displayName.isEmpty() ? lastUsername : displayName;
+        String safeUser = lastUsername.isEmpty() ? safeName : lastUsername;
+        PlayerAccount account = new PlayerAccount(
+            Math.max(0, playerId),
+            safeUser,
+            safeName,
+            AccountStatus.ACTIVE
+        );
+        mainFrame.setCurrentAccount(account);
+
+        if (mainFrame.hasLobbyPanel()) {
+            mainFrame.showLobby();
+            loginPanel.showMessage("Berhasil masuk.");
+        } else {
+            loginPanel.showMessage("Berhasil masuk, tetapi panel Lobby belum dihubungkan.");
+        }
+    }
+
+    @Override
+    public void onAuthFailure(String reason) {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> onAuthFailure(reason));
+            return;
+        }
+        loginPanel.setBusy(false);
+        loginPanel.showMessage(
+            reason == null || reason.trim().isEmpty()
+                ? "Autentikasi gagal."
+                : reason
+        );
+    }
+
+    private void startHostServer() {
+        if (!loginPanel.isLanMode()) {
+            loginPanel.showMessage("Server Host lokal hanya tersedia pada mode LAN.");
+            return;
+        }
+        int port;
+        try {
+            port = loginPanel.getPort();
+            if (port < 1 || port > 65535) {
+                throw new IllegalArgumentException("Port harus berada di antara 1 sampai 65535.");
+            }
+        } catch (IllegalArgumentException e) {
+            loginPanel.showMessage(e.getMessage());
+            return;
+        }
+
+        loginPanel.setBusy(true);
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                mainFrame.startHostMode();
                 return null;
             }
 
@@ -92,38 +165,31 @@ public final class LoginController {
                 loginPanel.setBusy(false);
                 try {
                     get();
+                    loginPanel.setHostTarget("127.0.0.1", port);
+                    String lanIp = getLocalLanIp();
+                    loginPanel.showMessage(
+                        "Server Host LAN aktif (IP LAN: " + lanIp + ", port " + port + "). Silakan masuk."
+                    );
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    loginPanel.showMessage("Proses logout terhenti sebelum selesai.");
+                    loginPanel.showMessage("Menjalankan server Host dibatalkan.");
                 } catch (ExecutionException e) {
-                    loginPanel.showMessage("Koneksi Host gagal ditutup dengan benar.");
+                    Throwable cause = e.getCause();
+                    loginPanel.showMessage(
+                        cause == null || cause.getMessage() == null
+                            ? "Gagal menjalankan server Host."
+                            : cause.getMessage()
+                    );
                 }
             }
         }.execute();
-        mainFrame.setCurrentAccount(null);
-        loginPanel.clearPasswordFields();
-        mainFrame.showLogin();
     }
 
-    public void handleServerMessage(String message) {
-        if (!SwingUtilities.isEventDispatchThread()) {
-            SwingUtilities.invokeLater(() -> handleServerMessage(message));
-            return;
-        }
-        if (message == null) {
-            loginPanel.showMessage("Host mengirim respons kosong.");
-            return;
-        }
-        String[] parts = message.split("\\|", 3);
-        if (parts.length == 3 && "v1".equals(parts[0]) && "LOGIN_OK".equals(parts[1])) {
-            handleLoginSuccess(parts[2]);
-        } else if (parts.length >= 2 && "v1".equals(parts[0]) && "REGISTER_OK".equals(parts[1])) {
-            loginPanel.clearPasswordFields();
-            loginPanel.showMessage("Akun berhasil dibuat. Silakan masuk.");
-        } else if (parts.length == 3 && "v1".equals(parts[0]) && "ERROR".equals(parts[1])) {
-            loginPanel.showMessage(parts[2].isEmpty() ? "Permintaan ditolak oleh Host." : parts[2]);
-        } else {
-            loginPanel.showMessage("Format respons Host tidak dikenali.");
+    private static String getLocalLanIp() {
+        try {
+            return InetAddress.getLocalHost().getHostAddress();
+        } catch (Exception e) {
+            return "127.0.0.1";
         }
     }
 
@@ -135,7 +201,6 @@ public final class LoginController {
             loginPanel.showMessage(e.getMessage());
         } finally {
             Arrays.fill(password, '\0');
-            loginPanel.clearPasswordFields();
         }
     }
 
@@ -153,11 +218,13 @@ public final class LoginController {
         } finally {
             Arrays.fill(password, '\0');
             Arrays.fill(confirmation, '\0');
-            loginPanel.clearPasswordFields();
         }
     }
 
     private boolean validateConnectionFields() {
+        if (shouldAutoDiscoverOnline()) {
+            return true;
+        }
         try {
             int port = loginPanel.getPort();
             if (loginPanel.getServerIp().isEmpty() || port < 1 || port > 65535) {
@@ -170,116 +237,114 @@ public final class LoginController {
         }
     }
 
-    private synchronized int getNextRequestId() {
-        return nextRequestId++;
+    private boolean shouldAutoDiscoverOnline() {
+        if (!loginPanel.isOnlineMode()) {
+            return false;
+        }
+        String ip = loginPanel.getServerIp();
+        return ip.isEmpty() || ip.endsWith(".pinggy-free.link");
     }
 
-    private void submitRequest(String type, String payload) {
-        String host = loginPanel.getServerIp();
-        int port;
-        try {
-            port = loginPanel.getPort();
-        } catch (IllegalArgumentException e) {
-            loginPanel.showMessage(e.getMessage());
-            return;
-        }
-        if (host.isEmpty()) {
-            loginPanel.showMessage("Alamat Host wajib diisi.");
-            return;
+    private void connectAndSend(Runnable sendAction) {
+        boolean autoDiscover = shouldAutoDiscoverOnline();
+        String manualHost = loginPanel.getServerIp();
+        int manualPort = 0;
+        if (!autoDiscover) {
+            try {
+                manualPort = loginPanel.getPort();
+            } catch (IllegalArgumentException e) {
+                loginPanel.showMessage(e.getMessage());
+                return;
+            }
         }
 
-        String request = "v1|" + type + "|0|0|" + getNextRequestId() + "|" + payload;
+        final String initialHost = manualHost;
+        final int initialPort = manualPort;
+
         loginPanel.setBusy(true);
+        loginPanel.showMessage(
+            autoDiscover
+                ? "Mengambil alamat Server Online terbaru..."
+                : (loginPanel.isOnlineMode()
+                    ? "Menghubungkan ke Server Online..."
+                    : "Menghubungkan ke Host LAN...")
+        );
+
         new SwingWorker<Void, Void>() {
             @Override
-            protected Void doInBackground() throws Exception {
-                if (!connectedToHost) {
-                    if (!connectToHost(host, port)) {
-                        throw new IllegalStateException("Tidak dapat terhubung ke Host. Periksa IP dan port.");
+            protected Void doInBackground() throws IOException {
+                String host = initialHost;
+                int port = initialPort;
+
+                if (autoDiscover) {
+                    String endpoint = fetchOnlineEndpoint();
+                    int colon = endpoint.lastIndexOf(':');
+                    if (colon <= 0 || colon == endpoint.length() - 1) {
+                        throw new IOException("Alamat Server Online tidak valid.");
                     }
-                    connectedToHost = true;
+                    host = endpoint.substring(0, colon).trim();
+                    try {
+                        port = Integer.parseInt(endpoint.substring(colon + 1).trim());
+                    } catch (NumberFormatException e) {
+                        throw new IOException("Port Server Online tidak valid.");
+                    }
+                    String resolvedHost = host;
+                    int resolvedPort = port;
+                    SwingUtilities.invokeLater(() -> loginPanel.setHostTarget(resolvedHost, resolvedPort));
                 }
-                client.send(request);
+
+                String targetAddress = host + ":" + port;
+                if (clientController.isConnected() && !targetAddress.equals(clientController.getConnectedAddress())) {
+                    clientController.disconnect();
+                }
+                if (!clientController.isConnected()) {
+                    clientController.connect(host, port);
+                }
+                sendAction.run();
                 return null;
             }
 
             @Override
             protected void done() {
-                loginPanel.setBusy(false);
                 try {
                     get();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
+                    loginPanel.setBusy(false);
                     loginPanel.showMessage("Permintaan dibatalkan sebelum selesai.");
                 } catch (ExecutionException e) {
-                    connectedToHost = false;
+                    loginPanel.setBusy(false);
                     Throwable cause = e.getCause();
                     loginPanel.showMessage(
-                            cause == null || cause.getMessage() == null
-                                    ? "Permintaan ke Host gagal."
-                                    : cause.getMessage());
+                        cause == null || cause.getMessage() == null
+                            ? "Tidak dapat terhubung ke Host. Periksa IP dan port."
+                            : cause.getMessage()
+                    );
                 }
             }
         }.execute();
     }
 
-    private void handleLoginSuccess(String payload) {
-        try {
-            String[] fields = payload.split(":", -1);
-            if (fields.length != 3) {
-                throw new IllegalArgumentException("Invalid login response payload.");
-            }
-            int accountId = Integer.parseInt(fields[0]);
-            String username = decode(fields[1]);
-            String displayName = decode(fields[2]);
-            if (accountId <= 0 || username.isEmpty() || displayName.isEmpty()) {
-                throw new IllegalArgumentException("Invalid account details.");
-            }
-            PlayerAccount account = new PlayerAccount(
-                    accountId, username, displayName, null, null, AccountStatus.ACTIVE, null);
-            mainFrame.setCurrentAccount(account);
-            if (mainFrame.hasLobbyPanel()) {
-                mainFrame.showLobby();
-                loginPanel.showMessage("Berhasil masuk.");
-            } else {
-                loginPanel.showMessage("Berhasil masuk, tetapi panel Lobby belum dihubungkan.");
-            }
-        } catch (IllegalArgumentException e) {
-            loginPanel.showMessage("Data akun dari Host tidak valid.");
-        }
-    }
+    private static String fetchOnlineEndpoint() throws IOException {
+        HttpURLConnection conn = (HttpURLConnection) URI.create(ONLINE_DISCOVERY_URL).toURL().openConnection();
+        conn.setConnectTimeout(5000);
+        conn.setReadTimeout(5000);
+        conn.setRequestMethod("GET");
 
-    private static String encode(String value) {
-        return Base64.getUrlEncoder().withoutPadding()
-                .encodeToString(value.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static String encode(char[] value) {
-        ByteBuffer encoded;
         try {
-            encoded = StandardCharsets.UTF_8.newEncoder().encode(CharBuffer.wrap(value));
-        } catch (CharacterCodingException e) {
-            throw new IllegalArgumentException("Password contains invalid characters.", e);
-        }
-
-        byte[] bytes = new byte[encoded.remaining()];
-        encoded.get(bytes);
-        try {
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+            if (conn.getResponseCode() != 200) {
+                throw new IOException("Server Online sedang offline. Pastikan Instabox aktif.");
+            }
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                String line = reader.readLine();
+                if (line == null || line.trim().isEmpty()) {
+                    throw new IOException("Alamat Server Online belum tersedia.");
+                }
+                return line.trim();
+            }
         } finally {
-            Arrays.fill(bytes, (byte) 0);
-            if (encoded.hasArray()) {
-                Arrays.fill(encoded.array(), (byte) 0);
-            }
-        }
-    }
-
-    private static String decode(String value) {
-        byte[] bytes = Base64.getUrlDecoder().decode(value);
-        try {
-            return new String(bytes, StandardCharsets.UTF_8);
-        } finally {
-            Arrays.fill(bytes, (byte) 0);
+            conn.disconnect();
         }
     }
 }

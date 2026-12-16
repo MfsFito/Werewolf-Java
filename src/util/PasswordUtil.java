@@ -38,7 +38,7 @@ public final class PasswordUtil {
     }
 
     public static boolean verifyPassword(char[] password, byte[] storedHash, byte[] salt) {
-        if (password == null || storedHash == null || salt == null
+        if (password == null || password.length == 0 || storedHash == null || salt == null
                 || storedHash.length != HASH_LENGTH_BITS / 8
                 || salt.length != SALT_LENGTH_BYTES) {
             return false;
