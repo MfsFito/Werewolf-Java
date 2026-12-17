@@ -30,6 +30,7 @@ public enum MessageType {
     ACTION_RESULT,
     DAY_VOTE,
     VOTE_RESULT,
+    VOTE_UPDATE,
     PHASE_CHANGED,
     ROLE_ASSIGNED,
     PLAYER_ELIMINATED,

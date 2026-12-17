@@ -1,7 +1,7 @@
-// TIO
 
 package network;
 
+import java.util.Locale;
 import model.ChatMessage;
 import model.GameState;
 import model.NightAction;
@@ -18,8 +18,8 @@ import model.enums.VoteType;
 import service.AccountService;
 import service.ChatService;
 import service.GameEngine;
-import service.RoomService;
 import service.PlayerProfileService;
+import service.RoomService;
 
 
 class ServerMessageRouter {
@@ -486,6 +486,21 @@ class ServerMessageRouter {
             String.valueOf(accepted),
             accepted ? "Vote diterima." : "Vote ditolak."
         ));
+
+        if (accepted) {
+            Room room = roomService.getRoomForPlayer(voter.getId());
+            if (room != null) {
+                Player target = state.findPlayerById(targetId);
+                String targetName = target == null ? ("Pemain #" + targetId) : target.getDisplayName();
+                VoteRecord recorded = state.getDayVotingState().findVoteByVoter(voter.getId());
+                boolean locked = recorded != null && recorded.isLocked();
+                String actionText = locked
+                    ? voter.getDisplayName() + " mengunci suara untuk " + targetName + "."
+                    : voter.getDisplayName() + " memilih " + targetName + ".";
+                broadcaster.broadcastVoteSnapshot(room);
+                broadcaster.addSystemLog(room, actionText);
+            }
+        }
     }
 
     private void handleChat(ClientHandler handler, NetworkMessage message) {
@@ -505,14 +520,14 @@ class ServerMessageRouter {
 
         ChatChannel channel;
         try {
-            channel = ChatChannel.valueOf(channelName);
+            channel = ChatChannel.valueOf(channelName.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             server.sendError(handler, message.getRequestId(), "Kanal chat tidak dikenal.");
             return;
         }
 
         GameState state = gameEngine.getState();
-        if (state != null && !state.isFinished()) {
+        if (room.getStatus() == RoomStatus.PLAYING && state != null && !state.isFinished()) {
             if (message.getMatchId() != state.getMatchId() || message.getPhaseId() != state.getPhaseId()) {
                 server.sendError(handler, message.getRequestId(), "Pesan chat berasal dari fase yang sudah berakhir.");
                 return;

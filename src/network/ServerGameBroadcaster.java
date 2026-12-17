@@ -9,14 +9,15 @@ import model.GameState;
 import model.MatchResult;
 import model.Player;
 import model.Room;
+import model.VoteRecord;
 import model.enums.GamePhase;
+import model.enums.RoleType;
 import model.enums.RoomStatus;
 import model.roles.Role;
 import service.ChatService;
 import service.GameEngine;
 import service.GameEventListener;
 import service.RoomService;
-
 
 class ServerGameBroadcaster implements GameEventListener {
 
@@ -73,6 +74,30 @@ class ServerGameBroadcaster implements GameEventListener {
         if (message != null && room != null) {
             broadcastChatToAuthorizedPlayers(room, message);
         }
+    }
+
+    /** Mengirim snapshot vote siang secara realtime ("voterId,targetId,locked") ke seluruh pemain di room. */
+    void broadcastVoteSnapshot(Room room) {
+        if (room == null) {
+            return;
+        }
+        GameState state = gameEngine.getState();
+        if (state == null || state.getDayVotingState() == null || state.getGamePhase() != GamePhase.DAY_VOTING) {
+            return;
+        }
+        ArrayList<VoteRecord> votes = new ArrayList<>(state.getDayVotingState().getVotes());
+        String[] fields = new String[votes.size()];
+        for (int i = 0; i < votes.size(); i++) {
+            VoteRecord vote = votes.get(i);
+            fields[i] = vote.getVoterId() + "," + vote.getTargetId() + "," + vote.isLocked();
+        }
+        server.broadcastToRoom(room, new NetworkMessage(
+            MessageType.VOTE_UPDATE,
+            state.getMatchId(),
+            state.getPhaseId(),
+            0,
+            fields
+        ));
     }
 
     void sendRoomSnapshot(Room room) {
@@ -220,6 +245,24 @@ class ServerGameBroadcaster implements GameEventListener {
         }
 
         sendRoomSnapshot(room);
+    }
+
+    @Override
+    public void onSeerInspection(int seerId, String targetName, RoleType detectedRole) {
+        GameState state = gameEngine.getState();
+        int matchId = state == null ? 0 : state.getMatchId();
+        int phaseId = state == null ? 0 : state.getPhaseId();
+        String roleCode = detectedRole == null ? "UNKNOWN" : detectedRole.name();
+        String fallback = "Role " + targetName + ": " + roleCode + ".";
+        server.sendPrivate(seerId, new NetworkMessage(
+            MessageType.PRIVATE_NOTICE,
+            matchId,
+            phaseId,
+            0,
+            fallback,
+            targetName,
+            roleCode
+        ));
     }
 
     @Override

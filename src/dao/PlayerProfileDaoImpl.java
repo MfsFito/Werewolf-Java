@@ -10,7 +10,6 @@ import java.util.concurrent.ThreadLocalRandom;
 import model.PlayerProfile;
 import model.enums.AccountStatus;
 
-/** DAO untuk membaca statistik publik dan menyimpan pilihan avatar pemain. */
 public class PlayerProfileDaoImpl implements PlayerProfileDao {
 
     private static final String SQL_PROFILE =

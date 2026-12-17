@@ -5,12 +5,14 @@ import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import javax.swing.ImageIcon;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import model.PlayerAccount;
 import network.GameClient;
+import util.MusicPlayer;
 import view.page.LoginPanel;
 import view.page.MainMenuPanel;
 import view.page.ModePanel;
@@ -46,6 +48,10 @@ public final class MainFrame extends JFrame {
 
     public MainFrame() {
         super("Werewolf: Hollow Night");
+        ImageIcon appIcon = UiTheme.loadProjectImageIcon("icon.png");
+        if (appIcon != null) {
+            setIconImage(appIcon.getImage());
+        }
         cardLayout = new CardLayout();
         cardPanel = new JPanel(cardLayout);
         splashPanel = new SplashPanel();
@@ -68,6 +74,7 @@ public final class MainFrame extends JFrame {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
+                MusicPlayer.getInstance().stop();
                 if (onWindowClosing != null) {
                     onWindowClosing.run();
                 }
@@ -95,6 +102,7 @@ public final class MainFrame extends JFrame {
                 splashTimer.stop();
                 splashTimer = null;
                 cardLayout.show(cardPanel, MODE_CARD);
+                MusicPlayer.getInstance().playMenuBgm();
             }
         });
         splashTimer.start();
@@ -103,21 +111,25 @@ public final class MainFrame extends JFrame {
     public void showMode() {
         currentAccount = null;
         cardLayout.show(cardPanel, MODE_CARD);
+        MusicPlayer.getInstance().playMenuBgm();
     }
 
     public void showLogin() {
         loginPanel.clearPasswordFields();
         cardLayout.show(cardPanel, LOGIN_CARD);
+        MusicPlayer.getInstance().playMenuBgm();
     }
 
     public void showRegister() {
         registerPanel.clearPasswordFields();
         cardLayout.show(cardPanel, REGISTER_CARD);
+        MusicPlayer.getInstance().playMenuBgm();
     }
 
     public void showMainMenu() {
         mainMenuPanel.updateAccount(currentAccount == null ? null : currentAccount.getDisplayName());
         cardLayout.show(cardPanel, MAIN_MENU_CARD);
+        MusicPlayer.getInstance().playMenuBgm();
     }
 
     public void setLobbyPanel(JPanel panel) {
@@ -128,6 +140,7 @@ public final class MainFrame extends JFrame {
 
     public void showLobby() {
         showConfiguredPanel(lobbyPanel, LOBBY_CARD, "Lobby panel has not been configured.");
+        MusicPlayer.getInstance().playMenuBgm();
     }
 
     public void showLobby(JPanel panel) {

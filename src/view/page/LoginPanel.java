@@ -19,6 +19,8 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import view.RoundedButton;
+import view.RoundedPanel;
 import view.UiTheme;
 
 public final class LoginPanel extends JPanel {
@@ -26,9 +28,9 @@ public final class LoginPanel extends JPanel {
 
     private final JTextField usernameField = new JTextField();
     private final JPasswordField passwordField = new JPasswordField();
-    private final JButton loginButton = new JButton("Masuk ke Gerbang Desa");
-    private final JButton registerLink = new JButton("Daftar Warga Baru");
-    private final JButton backButton = new JButton("Kembali ke Mode");
+    private final RoundedButton loginButton = new RoundedButton("Masuk ke Gerbang Desa");
+    private final RoundedButton registerLink = new RoundedButton("Daftar Warga Baru");
+    private final RoundedButton backButton = new RoundedButton("Kembali ke Mode");
     private final JLabel messageLabel = new JLabel(" ", SwingConstants.LEFT);
     private final JPanel messageBox = createMessageBox();
     private final JProgressBar progressBar = new JProgressBar();
@@ -69,19 +71,22 @@ public final class LoginPanel extends JPanel {
 
         JPanel header = new JPanel(new BorderLayout(14, 4));
         header.setOpaque(false);
-        JLabel moon = new JLabel("●", SwingConstants.CENTER);
-        moon.setOpaque(true);
-        moon.setBackground(new java.awt.Color(38, 54, 91));
-        moon.setForeground(new java.awt.Color(225, 233, 247));
-        moon.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 35));
-        moon.setPreferredSize(new Dimension(60, 60));
-        JLabel title = UiTheme.authHeading("Werewolf: Hollow Night", 25);
+        javax.swing.ImageIcon appIcon = UiTheme.loadAppIcon(56);
+        JLabel emblem = appIcon != null
+            ? new JLabel(appIcon, SwingConstants.CENTER)
+            : new JLabel("W", SwingConstants.CENTER);
+        emblem.setPreferredSize(new Dimension(58, 58));
+
+        javax.swing.ImageIcon titleIcon = UiTheme.loadTitleLogo(54);
+        JLabel title = titleIcon != null
+            ? new JLabel(titleIcon, SwingConstants.LEFT)
+            : UiTheme.authHeading("Werewolf: Hollow Night", 25);
         JLabel tagline = UiTheme.authBody("Masuk kembali ke desa. Kabut telah menunggu.");
         JPanel titles = new JPanel(new BorderLayout(0, 5));
         titles.setOpaque(false);
         titles.add(title, BorderLayout.CENTER);
         titles.add(tagline, BorderLayout.SOUTH);
-        header.add(moon, BorderLayout.WEST);
+        header.add(emblem, BorderLayout.WEST);
         header.add(titles, BorderLayout.CENTER);
         card.add(header, BorderLayout.NORTH);
 
@@ -128,17 +133,16 @@ public final class LoginPanel extends JPanel {
         card.add(form, BorderLayout.CENTER);
         card.add(actions, BorderLayout.SOUTH);
 
-        JLabel serverStatus = new JLabel("●  Mode koneksi dipilih  ·  Siap masuk atau mendaftar");
-        serverStatus.setOpaque(true);
-        serverStatus.setBackground(UiTheme.AUTH_INPUT);
+        RoundedPanel serverStatusBox = new RoundedPanel(new BorderLayout(), UiTheme.GAME_INPUT_BG, UiTheme.GAME_BORDER_ASH, 10, 1f);
+        serverStatusBox.setBorder(new EmptyBorder(10, 14, 10, 14));
+        JLabel serverStatus = new JLabel("Mode koneksi dipilih - Siap masuk atau mendaftar");
         serverStatus.setForeground(UiTheme.AUTH_MUTED);
-        serverStatus.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(UiTheme.AUTH_BORDER, 1, true),
-                new EmptyBorder(11, 14, 11, 14)));
+        serverStatus.setFont(UiTheme.uiFont(java.awt.Font.PLAIN, 12));
+        serverStatusBox.add(serverStatus, BorderLayout.CENTER);
         JPanel wrapper = new JPanel(new BorderLayout(0, 14));
         wrapper.setOpaque(false);
         wrapper.add(card, BorderLayout.CENTER);
-        wrapper.add(serverStatus, BorderLayout.SOUTH);
+        wrapper.add(serverStatusBox, BorderLayout.SOUTH);
         return wrapper;
     }
 
@@ -148,7 +152,7 @@ public final class LoginPanel extends JPanel {
         box.setBorder(BorderFactory.createEmptyBorder());
         box.setVisible(false);
         messageLabel.setForeground(UiTheme.AUTH_ERROR);
-        messageLabel.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12));
+        messageLabel.setFont(UiTheme.uiFont(java.awt.Font.PLAIN, 12));
         box.add(messageLabel, BorderLayout.CENTER);
         return box;
     }
@@ -175,7 +179,7 @@ public final class LoginPanel extends JPanel {
     private static void addField(JPanel form, GridBagConstraints c, int row, String label, JTextField field) {
         JLabel fieldLabel = new JLabel(label);
         fieldLabel.setForeground(UiTheme.AUTH_MUTED);
-        fieldLabel.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 12));
+        fieldLabel.setFont(UiTheme.uiFont(java.awt.Font.BOLD, 12));
         c.gridy = row;
         c.insets = new Insets(row == 0 ? 2 : 8, 0, 6, 0);
         form.add(fieldLabel, c);
@@ -227,9 +231,9 @@ public final class LoginPanel extends JPanel {
             boolean success = text.toLowerCase(java.util.Locale.ROOT).contains("berhasil");
             messageLabel.setForeground(success ? UiTheme.AUTH_SUCCESS : UiTheme.AUTH_ERROR);
             messageBox.setOpaque(true);
-            messageBox.setBackground(success ? new java.awt.Color(19, 43, 40) : new java.awt.Color(38, 27, 44));
+            messageBox.setBackground(success ? UiTheme.GAME_SAGE_DEEP : UiTheme.GAME_CRIMSON_CARD);
             messageBox.setBorder(BorderFactory.createCompoundBorder(
-                    new LineBorder(success ? UiTheme.AUTH_SUCCESS : new java.awt.Color(131, 57, 78), 1, true),
+                    new LineBorder(success ? UiTheme.GAME_SAGE : UiTheme.GAME_CRIMSON_BRIGHT, 1, true),
                     new EmptyBorder(9, 10, 9, 10)));
         } else {
             messageBox.setOpaque(false);

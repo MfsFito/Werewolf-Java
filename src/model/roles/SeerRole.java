@@ -38,16 +38,17 @@ public class SeerRole extends Role implements NightActionable, Inspectable {
 
     @Override
     public boolean inspect(Player target, int framerTargetId) {
+        return inspectRole(target, framerTargetId) == RoleType.WEREWOLF;
+    }
+
+    @Override
+    public RoleType inspectRole(Player target, int framerTargetId) {
         if (target == null || target.getRole() == null) {
-            return false;
+            return null;
         }
         if (target.getId() == framerTargetId) {
-            return true;
+            return RoleType.WEREWOLF;
         }
-        RoleType roleType = target.getRole().getRoleType();
-        if (roleType == RoleType.FRAMER) {
-            return false;
-        }
-        return roleType == RoleType.WEREWOLF;
+        return target.getRole().getRoleType();
     }
 }

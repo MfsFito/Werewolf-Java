@@ -1,13 +1,26 @@
-// TIO
-
 package view.dialog;
 
-import java.awt.*;
-import javax.swing.*;
+import java.awt.Component;
+import java.awt.Dialog;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Window;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
+import view.RoundedButton;
 import view.UiTheme;
 
 public final class ConfirmActionDialog extends JDialog {
+    private static final long serialVersionUID = 1L;
 
     private boolean confirmed;
 
@@ -16,27 +29,29 @@ public final class ConfirmActionDialog extends JDialog {
         this.confirmed = false;
 
         JPanel content = new JPanel();
-        content.setBackground(new Color(23, 37, 65));
+        content.setBackground(UiTheme.GAME_SURFACE_SOLID);
         content.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(230, 177, 83), 2),
-            new EmptyBorder(18, 20, 18, 20)
+            new LineBorder(UiTheme.GAME_CRIMSON_BRIGHT, 1, false),
+            new EmptyBorder(20, 22, 18, 22)
         ));
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
 
         JLabel titleLabel = new JLabel(title);
-        titleLabel.setForeground(new Color(230, 177, 83));
-        titleLabel.setFont(new Font("Georgia", Font.BOLD, 20));
+        titleLabel.setForeground(UiTheme.GAME_TEXT_BONE);
+        titleLabel.setFont(UiTheme.displayFont(Font.BOLD, 19));
         titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel messageLabel = new JLabel("<html><div style='width:300px'>" + UiTheme.escapeHtml(message) + "</div></html>");
-        messageLabel.setForeground(Color.WHITE);
-        messageLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        JLabel messageLabel = new JLabel(
+            "<html><div style='width:320px;line-height:1.35'>" + UiTheme.escapeHtml(message) + "</div></html>"
+        );
+        messageLabel.setForeground(UiTheme.GAME_TEXT_FOG);
+        messageLabel.setFont(UiTheme.uiFont(Font.PLAIN, 13));
         messageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JButton cancelButton = new JButton("Kembali");
-        JButton confirmButton = new JButton("Ya, Lanjutkan");
-        style(cancelButton);
-        style(confirmButton);
+        RoundedButton cancelButton = new RoundedButton("Kembali");
+        cancelButton.applySecondaryColors();
+        RoundedButton confirmButton = new RoundedButton("Ya, Lanjutkan");
+        confirmButton.applyPrimaryColors();
 
         cancelButton.addActionListener(e -> dispose());
         confirmButton.addActionListener(e -> {
@@ -51,13 +66,19 @@ public final class ConfirmActionDialog extends JDialog {
         buttons.add(confirmButton);
 
         content.add(titleLabel);
-        content.add(Box.createVerticalStrut(12));
+        content.add(Box.createVerticalStrut(10));
         content.add(messageLabel);
-        content.add(Box.createVerticalStrut(18));
+        content.add(Box.createVerticalStrut(20));
         content.add(buttons);
 
         setUndecorated(true);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(content);
+        getRootPane().registerKeyboardAction(
+            e -> dispose(),
+            KeyStroke.getKeyStroke("ESCAPE"),
+            JComponent.WHEN_IN_FOCUSED_WINDOW
+        );
         pack();
         setLocationRelativeTo(owner);
     }
@@ -67,13 +88,5 @@ public final class ConfirmActionDialog extends JDialog {
         ConfirmActionDialog dialog = new ConfirmActionDialog(owner, title, message);
         dialog.setVisible(true);
         return dialog.confirmed;
-    }
-
-    private static void style(JButton button) {
-        button.setBackground(new Color(47, 66, 103));
-        button.setForeground(Color.WHITE);
-        button.setOpaque(true);
-        button.setFocusPainted(false);
-        button.setBorder(new EmptyBorder(8, 12, 8, 12));
     }
 }

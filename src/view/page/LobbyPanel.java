@@ -1,20 +1,16 @@
 package view.page;
 
 import controller.ClientController;
-import java.awt.AlphaComposite;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.Image;
 import java.awt.Insets;
-import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.MouseAdapter;
@@ -25,24 +21,22 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
-import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
-import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.JToggleButton;
-import javax.swing.JSplitPane;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
+import view.CircleAvatar;
 import view.PlayerViewData;
+import view.RoundedButton;
+import view.RoundedPanel;
 import view.UiTheme;
 import view.dialog.ConfirmActionDialog;
 import view.dialog.PlayerProfileDialog;
@@ -59,7 +53,7 @@ public class LobbyPanel extends JPanel {
     private final Map<Integer, PlayerViewData> players = new LinkedHashMap<>();
     private final Set<Integer> selectedPlayerIds = new LinkedHashSet<>();
 
-    private final LobbyBackgroundPanel backgroundPanel;
+    private final JPanel backgroundPanel;
     private final JPanel playerGrid = new JPanel(new GridBagLayout());
     private final JTextArea chatArea = new JTextArea();
     private final JTextField chatInput = new JTextField();
@@ -71,12 +65,12 @@ public class LobbyPanel extends JPanel {
     private final JLabel selectedInfoLabel = new JLabel("Belum ada pemain dipilih");
     private final JLabel statusLabel = new JLabel("Buat room atau gabung ke room teman.");
 
-    private final JButton copyCodeButton = new JButton("Salin Kode");
-    private final JButton exitButton = new JButton("Keluar Room");
-    private final JButton viewProfileButton = new JButton("Lihat Profil");
-    private final JButton kickButton = new JButton("Keluarkan Pemain");
-    private final JButton startButton = new JButton("Mulai Pertandingan");
-    private final JButton sendChatButton = new JButton("Kirim");
+    private final RoundedButton copyCodeButton = new RoundedButton("Salin Kode");
+    private final RoundedButton exitButton = new RoundedButton("Keluar Room");
+    private final RoundedButton viewProfileButton = new RoundedButton("Lihat Profil");
+    private final RoundedButton kickButton = new RoundedButton("Keluarkan Pemain");
+    private final RoundedButton startButton = new RoundedButton("Mulai Pertandingan");
+    private final RoundedButton sendChatButton = new RoundedButton("Kirim");
 
     private int localPlayerId = -1;
     private int maxPlayers = 12;
@@ -96,7 +90,11 @@ public class LobbyPanel extends JPanel {
         }
         this.controller = controller;
         this.localPlayerId = controller.getPlayerId();
-        this.backgroundPanel = new LobbyBackgroundPanel();
+        this.backgroundPanel = UiTheme.createBackdrop(
+            "01-lobby-hall-background.png",
+            new Color(11, 10, 14, 175),
+            new Color(6, 5, 8, 232)
+        );
 
         setLayout(new BorderLayout());
         setOpaque(false);
@@ -115,43 +113,59 @@ public class LobbyPanel extends JPanel {
     }
 
     private JPanel buildHeader() {
-        JPanel header = new JPanel(new BorderLayout(12, 6));
-        header.setBackground(new Color(14, 24, 47, 235));
-        header.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(UiTheme.BORDER, 1, true),
-            new EmptyBorder(12, 15, 12, 15)
-        ));
+        RoundedPanel header = new RoundedPanel(new BorderLayout(16, 6), UiTheme.GAME_SURFACE_NIGHT, UiTheme.GAME_BORDER_ASH, 14, 1.2f);
+        header.setBorder(new EmptyBorder(12, 18, 12, 18));
 
         JPanel identity = new JPanel();
         identity.setOpaque(false);
         identity.setLayout(new BoxLayout(identity, BoxLayout.Y_AXIS));
 
-        JLabel title = new JLabel("BALAI DESA HOLLOW NIGHT");
-        title.setForeground(UiTheme.TEXT);
-        title.setFont(new Font("Georgia", Font.BOLD, 21));
+        ImageIcon titleIcon = UiTheme.loadTitleLogo(56);
+        JLabel title = titleIcon != null ? new JLabel(titleIcon) : new JLabel("BALAI DESA HOLLOW NIGHT");
+        title.setForeground(UiTheme.GAME_TEXT_BONE);
+        title.setFont(UiTheme.displayFont(Font.BOLD, 21));
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        roomCodeLabel.setForeground(UiTheme.GOLD);
-        roomCodeLabel.setFont(new Font("Monospaced", Font.BOLD, 13));
-        serverAddressLabel.setForeground(UiTheme.MUTED);
-        serverAddressLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        roomCodeLabel.setForeground(UiTheme.GAME_BRONZE_BRIGHT);
+        roomCodeLabel.setFont(UiTheme.monoFont(Font.BOLD, 13));
+        playerCountLabel.setForeground(UiTheme.GAME_BRONZE_BRIGHT);
+        playerCountLabel.setFont(UiTheme.uiFont(Font.BOLD, 12));
+        serverAddressLabel.setForeground(UiTheme.GAME_TEXT_FOG);
+        serverAddressLabel.setFont(UiTheme.uiFont(Font.PLAIN, 11));
+        serverAddressLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel roomInfo = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        copyCodeButton.applySecondaryColors();
+        copyCodeButton.setBorder(new EmptyBorder(5, 10, 5, 10));
+        copyCodeButton.setFont(UiTheme.uiFont(Font.BOLD, 11));
+
+        JPanel roomInfo = new JPanel();
         roomInfo.setOpaque(false);
+        roomInfo.setLayout(new BoxLayout(roomInfo, BoxLayout.X_AXIS));
+        roomInfo.setAlignmentX(Component.LEFT_ALIGNMENT);
         roomInfo.add(roomCodeLabel);
+        roomInfo.add(Box.createHorizontalStrut(10));
         roomInfo.add(copyCodeButton);
+        roomInfo.add(Box.createHorizontalStrut(12));
         roomInfo.add(playerCountLabel);
 
         identity.add(title);
         identity.add(Box.createVerticalStrut(6));
         identity.add(roomInfo);
-        identity.add(Box.createVerticalStrut(3));
+        identity.add(Box.createVerticalStrut(4));
         identity.add(serverAddressLabel);
 
-        roomStatusLabel.setForeground(UiTheme.GREEN);
-        roomStatusLabel.setFont(new Font("SansSerif", Font.BOLD, 11));
+        roomStatusLabel.setForeground(UiTheme.GAME_SAGE);
+        roomStatusLabel.setFont(UiTheme.uiFont(Font.BOLD, 11));
 
-        UiTheme.styleButton(copyCodeButton, UiTheme.NIGHT_CARD, UiTheme.TEXT);
-        UiTheme.styleButton(exitButton, new Color(110, 49, 58), Color.WHITE);
+        exitButton.setColors(
+            new Color(78, 26, 29, 235),
+            new Color(132, 36, 38),
+            UiTheme.GAME_CRIMSON_DEEP,
+            new Color(142, 56, 58),
+            UiTheme.GAME_CRIMSON_BRIGHT
+        );
+        exitButton.setIcon(UiTheme.loadIcon("exit_door.png", 16));
+        exitButton.setIconTextGap(6);
 
         JPanel right = new JPanel();
         right.setOpaque(false);
@@ -167,27 +181,20 @@ public class LobbyPanel extends JPanel {
 
         copyCodeButton.addActionListener(e -> copyRoomCode());
         exitButton.addActionListener(e -> leaveRoom());
-        playerCountLabel.setForeground(UiTheme.GOLD);
-        playerCountLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
         return header;
     }
 
-    private JSplitPane buildMainContent() {
+    private JPanel buildMainContent() {
         JPanel left = buildPlayerArea();
         JPanel right = buildChatArea();
+        right.setPreferredSize(new Dimension(346, 0));
+        right.setMinimumSize(new Dimension(300, 300));
 
-        JSplitPane split = new JSplitPane(
-            JSplitPane.HORIZONTAL_SPLIT,
-            left,
-            right
-        );
-        split.setResizeWeight(0.70);
-        split.setDividerSize(8);
-        split.setBorder(null);
-        split.setOpaque(false);
-        split.setContinuousLayout(true);
-        right.setMinimumSize(new Dimension(260, 300));
-        return split;
+        JPanel body = new JPanel(new BorderLayout(16, 0));
+        body.setOpaque(false);
+        body.add(left, BorderLayout.CENTER);
+        body.add(right, BorderLayout.EAST);
+        return body;
     }
 
     private JPanel buildPlayerArea() {
@@ -199,11 +206,11 @@ public class LobbyPanel extends JPanel {
         titleBar.setOpaque(false);
 
         JLabel title = new JLabel("WARGA DI BALAI DESA");
-        title.setForeground(UiTheme.TEXT);
-        title.setFont(new Font("Georgia", Font.BOLD, 18));
+        title.setForeground(UiTheme.GAME_TEXT_BONE);
+        title.setFont(UiTheme.displayFont(Font.BOLD, 18));
 
-        selectedInfoLabel.setForeground(UiTheme.MUTED);
-        selectedInfoLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        selectedInfoLabel.setForeground(UiTheme.GAME_TEXT_FOG);
+        selectedInfoLabel.setFont(UiTheme.uiFont(Font.PLAIN, 12));
 
         titleBar.add(title, BorderLayout.WEST);
         titleBar.add(selectedInfoLabel, BorderLayout.EAST);
@@ -212,30 +219,35 @@ public class LobbyPanel extends JPanel {
         top.setOpaque(false);
         top.add(titleBar, BorderLayout.CENTER);
 
-        UiTheme.styleButton(viewProfileButton, UiTheme.NIGHT_CARD, UiTheme.TEXT);
-        UiTheme.styleButton(kickButton, new Color(126, 48, 58), Color.WHITE);
+        viewProfileButton.applySecondaryColors();
+        kickButton.setColors(
+            new Color(98, 30, 34),
+            UiTheme.GAME_CRIMSON_BRIGHT,
+            UiTheme.GAME_CRIMSON_DEEP,
+            UiTheme.GAME_CRIMSON,
+            UiTheme.GAME_TEXT_BONE
+        );
 
         playerGrid.setOpaque(false);
         JScrollPane gridScroll = new JScrollPane(playerGrid);
-        gridScroll.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(new Color(85, 98, 122, 130), 1, true),
-            new EmptyBorder(8, 8, 8, 8)
-        ));
+        gridScroll.setBorder(new EmptyBorder(6, 6, 6, 6));
         gridScroll.setOpaque(false);
         gridScroll.getViewport().setOpaque(false);
         gridScroll.getVerticalScrollBar().setUnitIncrement(18);
+        UiTheme.applyThinScrollBar(gridScroll, new Color(102, 90, 100, 185), new Color(0, 0, 0, 0));
 
-        JPanel footer = new JPanel(new BorderLayout(8, 8));
-        footer.setOpaque(true);
-        footer.setBackground(new Color(14, 24, 47, 225));
-        footer.setBorder(new EmptyBorder(10, 12, 10, 12));
+        RoundedPanel gridWrapper = new RoundedPanel(new BorderLayout(), new Color(16, 14, 18, 150), UiTheme.withAlpha(UiTheme.GAME_BORDER_ASH, 150), 14, 1f);
+        gridWrapper.add(gridScroll, BorderLayout.CENTER);
 
-        statusLabel.setForeground(UiTheme.MUTED);
-        statusLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        RoundedPanel footer = new RoundedPanel(new BorderLayout(8, 8), UiTheme.GAME_SURFACE_NIGHT, UiTheme.GAME_BORDER_ASH, 12, 1f);
+        footer.setBorder(new EmptyBorder(10, 14, 10, 14));
 
-        UiTheme.styleButton(startButton, new Color(115, 83, 181), Color.WHITE);
-        startButton.setPreferredSize(new Dimension(210, 42));
-        startButton.setFont(new Font("SansSerif", Font.BOLD, 12));
+        statusLabel.setForeground(UiTheme.GAME_TEXT_FOG);
+        statusLabel.setFont(UiTheme.uiFont(Font.PLAIN, 12));
+
+        startButton.applyPrimaryColors();
+        startButton.setPreferredSize(new Dimension(220, 42));
+        startButton.setFont(UiTheme.displayFont(Font.BOLD, 13));
 
         JPanel actionButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         actionButtons.setOpaque(false);
@@ -254,7 +266,7 @@ public class LobbyPanel extends JPanel {
         footer.add(footerContent, BorderLayout.CENTER);
 
         panel.add(top, BorderLayout.NORTH);
-        panel.add(gridScroll, BorderLayout.CENTER);
+        panel.add(gridWrapper, BorderLayout.CENTER);
         panel.add(footer, BorderLayout.SOUTH);
 
         viewProfileButton.addActionListener(e -> openSelectedProfile());
@@ -265,23 +277,21 @@ public class LobbyPanel extends JPanel {
     }
 
     private JPanel buildChatArea() {
-        JPanel panel = new JPanel(new BorderLayout(8, 8));
-        panel.setBackground(new Color(14, 24, 47, 235));
-        panel.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(UiTheme.BORDER, 1, true),
-            new EmptyBorder(13, 13, 13, 13)
-        ));
+        RoundedPanel panel = new RoundedPanel(new BorderLayout(8, 8), UiTheme.GAME_SURFACE_NIGHT, UiTheme.GAME_BORDER_ASH, 16, 1.2f);
+        panel.setBorder(new EmptyBorder(14, 14, 14, 14));
 
         JPanel heading = new JPanel(new BorderLayout(5, 3));
         heading.setOpaque(false);
 
         JLabel title = new JLabel("RUANG OBROLAN");
-        title.setForeground(UiTheme.TEXT);
-        title.setFont(new Font("Georgia", Font.BOLD, 17));
+        title.setForeground(UiTheme.GAME_TEXT_BONE);
+        title.setFont(UiTheme.displayFont(Font.BOLD, 17));
+        title.setIcon(UiTheme.loadIcon("chat_public.png", 18));
+        title.setIconTextGap(8);
 
         JLabel subtitle = new JLabel("Chat Lobby dan catatan sistem");
-        subtitle.setForeground(UiTheme.MUTED);
-        subtitle.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        subtitle.setForeground(UiTheme.GAME_TEXT_FOG);
+        subtitle.setFont(UiTheme.uiFont(Font.PLAIN, 11));
 
         JPanel headingText = new JPanel();
         headingText.setOpaque(false);
@@ -294,28 +304,28 @@ public class LobbyPanel extends JPanel {
         chatArea.setEditable(false);
         chatArea.setLineWrap(true);
         chatArea.setWrapStyleWord(true);
-        chatArea.setBackground(UiTheme.NIGHT_CARD);
-        chatArea.setForeground(UiTheme.TEXT);
-        chatArea.setCaretColor(UiTheme.TEXT);
-        chatArea.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        chatArea.setOpaque(false);
+        chatArea.setForeground(UiTheme.GAME_TEXT_BONE);
+        chatArea.setCaretColor(UiTheme.GAME_TEXT_BONE);
+        chatArea.setFont(UiTheme.uiFont(Font.PLAIN, 12));
         chatArea.setBorder(new EmptyBorder(10, 10, 10, 10));
         chatArea.setText("Selamat datang di Balai Desa.\n\n"
             + "Pesan pemain dan aktivitas room akan muncul di sini.");
 
         JScrollPane chatScroll = new JScrollPane(chatArea);
         chatScroll.setBorder(null);
-        chatScroll.getViewport().setBackground(UiTheme.NIGHT_CARD);
+        chatScroll.setOpaque(false);
+        chatScroll.getViewport().setOpaque(false);
         chatScroll.getVerticalScrollBar().setUnitIncrement(14);
+        UiTheme.applyThinScrollBar(chatScroll, new Color(92, 82, 94, 180), new Color(0, 0, 0, 0));
 
-        UiTheme.styleButton(sendChatButton, UiTheme.BLUE, Color.WHITE);
-        chatInput.setBackground(UiTheme.NIGHT_CARD);
-        chatInput.setForeground(UiTheme.TEXT);
-        chatInput.setCaretColor(UiTheme.TEXT);
-        chatInput.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        chatInput.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(UiTheme.BORDER, 1, true),
-            new EmptyBorder(9, 10, 9, 10)
-        ));
+        RoundedPanel chatWrapper = new RoundedPanel(new BorderLayout(), new Color(12, 10, 13, 185), UiTheme.withAlpha(UiTheme.GAME_BORDER_ASH, 120), 12, 1f);
+        chatWrapper.add(chatScroll, BorderLayout.CENTER);
+
+        sendChatButton.applyPrimaryColors();
+        sendChatButton.setBorder(new EmptyBorder(8, 14, 8, 14));
+        UiTheme.styleAuthInput(chatInput);
+        chatInput.setFont(UiTheme.uiFont(Font.PLAIN, 12));
         chatInput.setToolTipText("Ketik pesan untuk semua pemain di lobby");
 
         JPanel composer = new JPanel(new BorderLayout(6, 0));
@@ -324,7 +334,7 @@ public class LobbyPanel extends JPanel {
         composer.add(sendChatButton, BorderLayout.EAST);
 
         panel.add(heading, BorderLayout.NORTH);
-        panel.add(chatScroll, BorderLayout.CENTER);
+        panel.add(chatWrapper, BorderLayout.CENTER);
         panel.add(composer, BorderLayout.SOUTH);
 
         sendChatButton.addActionListener(e -> sendLobbyChat());
@@ -496,68 +506,84 @@ public class LobbyPanel extends JPanel {
         selectedInfoLabel.setText(selectedPlayerIds.size() + " pemain dipilih");
     }
 
-    private JToggleButton createPlayerCard(PlayerViewData player) {
-        JToggleButton card = new JToggleButton();
-        card.setHorizontalAlignment(SwingConstants.LEFT);
-        card.setHorizontalTextPosition(SwingConstants.RIGHT);
-        card.setVerticalTextPosition(SwingConstants.CENTER);
-        card.setIconTextGap(12);
-        card.setIcon(UiTheme.loadVillagerAvatarByIndex(player.getAvatarIndex(), 60));
-        card.setText(buildPlayerCardText(player));
-        card.setToolTipText("Klik untuk memilih. Klik dua kali atau pilih Lihat Profil untuk membuka profil.");
-        card.setPreferredSize(new Dimension(210, 104));
-        card.setMinimumSize(new Dimension(175, 92));
-        card.setFocusPainted(false);
-        card.setOpaque(true);
-        card.setSelected(selectedPlayerIds.contains(player.getId()));
-        applyPlayerCardStyle(card, selectedPlayerIds.contains(player.getId()));
+    private RoundedPanel createPlayerCard(PlayerViewData player) {
+        boolean initiallySelected = selectedPlayerIds.contains(player.getId());
+        RoundedPanel card = new RoundedPanel(new BorderLayout(0, 6), UiTheme.GAME_CARD_NIGHT, UiTheme.GAME_BORDER_ASH, 12, 1.2f);
+        card.setBorder(new EmptyBorder(10, 10, 8, 10));
+        card.setPreferredSize(new Dimension(190, 110));
+        card.setMinimumSize(new Dimension(160, 100));
+        card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        card.setToolTipText(buildPlayerTooltip(player));
 
-        card.addActionListener(e -> {
-            if (card.isSelected()) {
-                selectedPlayerIds.add(player.getId());
-            } else {
-                selectedPlayerIds.remove(player.getId());
-            }
-            applyPlayerCardStyle(card, card.isSelected());
-            selectedInfoLabel.setText(selectedPlayerIds.size() + " pemain dipilih");
-            updateControls();
-        });
+        ImageIcon avatarIcon = UiTheme.loadVillagerAvatarByIndex(player.getAvatarIndex(), 54);
+        Color ringColor = initiallySelected ? UiTheme.GAME_BRONZE_BRIGHT : new Color(96, 86, 98);
+        CircleAvatar avatar = new CircleAvatar(
+            avatarIcon == null ? null : avatarIcon.getImage(),
+            54,
+            ringColor,
+            initiallySelected ? 2.0f : 1.4f
+        );
+
+        JPanel avatarHolder = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        avatarHolder.setOpaque(false);
+        avatarHolder.add(avatar);
+
+        RoundedPanel namePlate = new RoundedPanel(new BorderLayout(), new Color(12, 10, 13, 195), UiTheme.withAlpha(UiTheme.GAME_BORDER_ASH, 145), 7, 1f);
+        namePlate.setBorder(new EmptyBorder(3, 6, 3, 6));
+        JLabel nameLabel = new JLabel(player.getName(), SwingConstants.CENTER);
+        nameLabel.setFont(UiTheme.uiFont(Font.BOLD, 12));
+        nameLabel.setForeground(UiTheme.GAME_TEXT_BONE);
+        if (player.isHost()) {
+            nameLabel.setIcon(UiTheme.loadIcon("host_crown.png", 13));
+            nameLabel.setIconTextGap(5);
+        }
+        namePlate.add(nameLabel, BorderLayout.CENTER);
+
+        card.add(avatarHolder, BorderLayout.CENTER);
+        card.add(namePlate, BorderLayout.SOUTH);
+        applyPlayerCardStyle(card, avatar, initiallySelected);
 
         card.addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseClicked(MouseEvent event) {
+            public void mousePressed(MouseEvent event) {
+                if (event.getButton() != MouseEvent.BUTTON1) {
+                    return;
+                }
                 if (event.getClickCount() >= 2) {
                     openPlayerProfile(player.getId());
+                    return;
                 }
+                togglePlayerSelection(player.getId(), card, avatar);
             }
         });
 
         return card;
     }
 
-    private String buildPlayerCardText(PlayerViewData player) {
-        String displayName = UiTheme.escapeHtml(player.getName());
-        String username = UiTheme.escapeHtml(player.getUsername());
-        String hostLabel = player.isHost() ? "  <font color='#E6B153'>♛ HOST</font>" : "";
-        String connectionLabel = player.isConnected()
-            ? "<font color='#54BE89'>● Terhubung</font>"
-            : "<font color='#D25B63'>● Terputus</font>";
-
-        return "<html><div style='width:125px'>"
-            + "<b>" + displayName + "</b>" + hostLabel + "<br>"
-            + "<font color='#ADBCD3'>@" + username + "</font><br>"
-            + connectionLabel
-            + "</div></html>";
+    private void togglePlayerSelection(int playerId, RoundedPanel card, CircleAvatar avatar) {
+        if (!selectedPlayerIds.add(playerId)) {
+            selectedPlayerIds.remove(playerId);
+        }
+        applyPlayerCardStyle(card, avatar, selectedPlayerIds.contains(playerId));
+        selectedInfoLabel.setText(selectedPlayerIds.size() + " pemain dipilih");
+        updateControls();
     }
 
-    private void applyPlayerCardStyle(JToggleButton card, boolean selected) {
-        card.setBackground(selected ? new Color(65, 82, 122) : UiTheme.NIGHT_CARD);
-        card.setForeground(UiTheme.TEXT);
-        card.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(selected ? UiTheme.GOLD : UiTheme.BORDER, selected ? 2 : 1, true),
-            new EmptyBorder(9, 10, 9, 10)
-        ));
-        card.setFont(new Font("SansSerif", Font.PLAIN, 12));
+    private String buildPlayerTooltip(PlayerViewData player) {
+        String status = player.isConnected() ? "Terhubung" : "Terputus";
+        String host = player.isHost() ? " [HOST]" : "";
+        return player.getName() + host + " (@" + player.getUsername() + ") - " + status
+            + ". Klik untuk memilih, klik dua kali untuk melihat profil.";
+    }
+
+    private void applyPlayerCardStyle(RoundedPanel card, CircleAvatar avatar, boolean selected) {
+        if (selected) {
+            card.setStyle(UiTheme.GAME_CRIMSON_CARD, UiTheme.GAME_BRONZE_BRIGHT, 2.0f);
+            avatar.setRing(UiTheme.GAME_BRONZE_BRIGHT, 2.0f);
+            return;
+        }
+        card.setStyle(UiTheme.withAlpha(UiTheme.GAME_CARD_NIGHT, 224), UiTheme.GAME_BORDER_ASH, 1.2f);
+        avatar.setRing(new Color(96, 86, 98), 1.4f);
     }
 
     // -----------------------------------------------------
@@ -808,38 +834,5 @@ public class LobbyPanel extends JPanel {
             return "ROOM DITUTUP";
         }
         return status;
-    }
-
-    private static class LobbyBackgroundPanel extends JPanel {
-        private final Image backgroundImage;
-
-        private LobbyBackgroundPanel() {
-            ImageIcon icon = UiTheme.loadProjectImageIcon("backgrounds/01-lobby-hall-background.png");
-            backgroundImage = icon == null ? null : icon.getImage();
-            setOpaque(true);
-            setBackground(UiTheme.NIGHT_BG);
-        }
-
-        @Override
-        protected void paintComponent(Graphics graphics) {
-            super.paintComponent(graphics);
-            Graphics2D g = (Graphics2D) graphics.create();
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            if (backgroundImage != null && backgroundImage.getWidth(this) > 0) {
-                double scale = Math.max(
-                    (double) getWidth() / backgroundImage.getWidth(this),
-                    (double) getHeight() / backgroundImage.getHeight(this)
-                );
-                int width = (int) Math.ceil(backgroundImage.getWidth(this) * scale);
-                int height = (int) Math.ceil(backgroundImage.getHeight(this) * scale);
-                int x = (getWidth() - width) / 2;
-                int y = (getHeight() - height) / 2;
-                g.drawImage(backgroundImage, x, y, width, height, this);
-            }
-            g.setComposite(AlphaComposite.SrcOver.derive(0.68f));
-            g.setColor(new Color(8, 16, 34));
-            g.fillRect(0, 0, getWidth(), getHeight());
-            g.dispose();
-        }
     }
 }

@@ -6,20 +6,17 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.Insets;
-import java.awt.RenderingHints;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
+import view.RoundedButton;
+import view.RoundedPanel;
 import view.UiTheme;
 
 public final class MainMenuPanel extends JPanel {
@@ -29,10 +26,10 @@ public final class MainMenuPanel extends JPanel {
     private final JLabel usernameLabel = new JLabel(" ", SwingConstants.CENTER);
     private final JLabel statusLabel = new JLabel("Siap bermain", SwingConstants.CENTER);
     private final JTextField roomCodeField = new JTextField();
-    private final JButton createRoomButton = new JButton("Buat Room");
-    private final JButton joinRoomButton = new JButton("Gabung Room");
-    private final JButton logoutButton = new JButton("Keluar Akun");
-    private final Icon fallbackProfileIcon = new ProfileAvatarIcon();
+    private final RoundedButton createRoomButton = new RoundedButton("Buat Room");
+    private final RoundedButton joinRoomButton = new RoundedButton("Gabung Room");
+    private final RoundedButton logoutButton = new RoundedButton("Keluar Akun");
+    private final Icon fallbackProfileIcon = UiTheme.loadRoleAvatar("UNKNOWN", 42);
     private final JButton profileButton = new JButton(fallbackProfileIcon);
     private Runnable onCreateRoom;
     private Runnable onJoinRoom;
@@ -67,9 +64,19 @@ public final class MainMenuPanel extends JPanel {
 
         JPanel topBar = new JPanel(new BorderLayout());
         topBar.setOpaque(false);
-        JLabel brand = UiTheme.authHeading("WEREWOLF", 20);
-        brand.setForeground(UiTheme.AUTH_TEXT);
-        topBar.add(brand, BorderLayout.WEST);
+        JPanel brandBox = new JPanel();
+        brandBox.setOpaque(false);
+        brandBox.setLayout(new javax.swing.BoxLayout(brandBox, javax.swing.BoxLayout.X_AXIS));
+        ImageIcon appIcon = UiTheme.loadAppIcon(42);
+        if (appIcon != null) {
+            brandBox.add(new JLabel(appIcon));
+            brandBox.add(javax.swing.Box.createHorizontalStrut(10));
+        }
+        ImageIcon titleIcon = UiTheme.loadTitleLogo(50);
+        JLabel brand = titleIcon != null ? new JLabel(titleIcon) : UiTheme.authHeading("WEREWOLF: HOLLOW NIGHT", 20);
+        brand.setForeground(UiTheme.GAME_BRONZE_BRIGHT);
+        brandBox.add(brand);
+        topBar.add(brandBox, BorderLayout.WEST);
         JPanel accountActions = new JPanel(new BorderLayout(10, 0));
         accountActions.setOpaque(false);
         profileButton.setToolTipText("Profile");
@@ -90,9 +97,9 @@ public final class MainMenuPanel extends JPanel {
 
         JPanel welcome = UiTheme.authCard();
         welcome.setLayout(new BorderLayout(0, 9));
-        welcomeLabel.setFont(new Font("SansSerif", Font.BOLD, 30));
+        welcomeLabel.setFont(UiTheme.displayFont(Font.BOLD, 30));
         welcomeLabel.setForeground(UiTheme.AUTH_TEXT);
-        usernameLabel.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        usernameLabel.setFont(UiTheme.uiFont(Font.PLAIN, 15));
         usernameLabel.setForeground(UiTheme.AUTH_MUTED);
         welcome.add(welcomeLabel, BorderLayout.CENTER);
         welcome.add(usernameLabel, BorderLayout.SOUTH);
@@ -137,13 +144,11 @@ public final class MainMenuPanel extends JPanel {
         content.add(actions, c);
 
         statusLabel.setForeground(UiTheme.AUTH_MUTED);
+        statusLabel.setFont(UiTheme.uiFont(Font.PLAIN, 12));
         statusLabel.setHorizontalAlignment(SwingConstants.LEFT);
-        statusLabel.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(UiTheme.AUTH_BORDER, 1, true),
-                new EmptyBorder(11, 13, 11, 13)));
 
-        JPanel footer = new JPanel(new BorderLayout());
-        footer.setOpaque(false);
+        RoundedPanel footer = new RoundedPanel(new BorderLayout(), UiTheme.GAME_INPUT_BG, UiTheme.GAME_BORDER_ASH, 10, 1f);
+        footer.setBorder(new EmptyBorder(10, 14, 10, 14));
         footer.add(statusLabel, BorderLayout.CENTER);
         c.gridy = 3;
         c.insets = new Insets(16, 0, 0, 0);
@@ -160,14 +165,14 @@ public final class MainMenuPanel extends JPanel {
     public void updateAccount(String username) {
         String display = username == null || username.trim().isEmpty() ? "Pemain" : username.trim();
         welcomeLabel.setText("Selamat datang");
-        usernameLabel.setText(display + "  ·  Siapkah kamu menghadapi malam?");
+        usernameLabel.setText(display + "  -  Siapkah kamu menghadapi malam?");
     }
 
     /** Mengubah ikon Profile sesuai avatar villager pilihan akun. */
     public void setProfileAvatarIndex(int avatarIndex) {
         ImageIcon avatar = UiTheme.loadVillagerAvatarByIndex(avatarIndex, 42);
         profileButton.setIcon(avatar == null ? fallbackProfileIcon : avatar);
-        profileButton.setToolTipText("Profile pemain — Avatar " + avatarIndex);
+        profileButton.setToolTipText("Profile pemain - Avatar " + avatarIndex);
     }
 
     public String getRoomCode() {
@@ -201,30 +206,5 @@ public final class MainMenuPanel extends JPanel {
 
     public void setOnProfile(Runnable onProfile) {
         this.onProfile = onProfile;
-    }
-
-    private static final class ProfileAvatarIcon implements Icon {
-        @Override
-        public int getIconWidth() {
-            return 42;
-        }
-
-        @Override
-        public int getIconHeight() {
-            return 42;
-        }
-
-        @Override
-        public void paintIcon(java.awt.Component component, Graphics graphics, int x, int y) {
-            Graphics2D g = (Graphics2D) graphics.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(new Color(17, 26, 51, 210));
-            g.fillOval(x + 1, y + 1, 40, 40);
-            g.setColor(new Color(158, 173, 202));
-            g.drawOval(x + 1, y + 1, 40, 40);
-            g.drawOval(x + 14, y + 8, 14, 14);
-            g.drawArc(x + 9, y + 20, 24, 19, 0, 180);
-            g.dispose();
-        }
     }
 }

@@ -5,7 +5,10 @@ package controller;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.IntConsumer;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -444,12 +447,21 @@ public class ClientController implements GameClientListener {
             case VOTE_RESULT:
                 handleVoteResult(Boolean.parseBoolean(message.getField(0)), message.getField(1));
                 break;
+            case VOTE_UPDATE:
+                handleVoteUpdate(message);
+                break;
             case CHAT_MESSAGE:
                 handleChatMessage(message);
                 break;
             case PRIVATE_NOTICE:
                 if (gamePanel != null) {
-                    gamePanel.showPrivateNotice(message.getField(0));
+                    String targetName = message.getField(1);
+                    String roleCode = message.getField(2);
+                    if (targetName != null && !targetName.isEmpty() && roleCode != null && !roleCode.isEmpty()) {
+                        gamePanel.showSeerInspection(targetName, roleCode);
+                    } else {
+                        gamePanel.showPrivateNotice(message.getField(0));
+                    }
                 }
                 break;
             case PLAYER_ELIMINATED:
@@ -690,6 +702,39 @@ public class ClientController implements GameClientListener {
         }
     }
 
+    private void handleVoteUpdate(NetworkMessage message) {
+        if (message.getMatchId() != session.getCurrentMatchId()
+                || message.getPhaseId() != session.getCurrentPhaseId()) {
+            return;
+        }
+        Map<Integer, Integer> voterToTarget = new LinkedHashMap<>();
+        Set<Integer> lockedVoters = new HashSet<>();
+        String[] fields = message.getFields();
+        if (fields != null) {
+            for (String entry : fields) {
+                if (entry == null || entry.isEmpty()) {
+                    continue;
+                }
+                String[] parts = entry.split(",", -1);
+                if (parts.length < 2) {
+                    continue;
+                }
+                int voterId = parseInt(parts[0], -1);
+                int targetId = parseInt(parts[1], -1);
+                boolean locked = parts.length >= 3 && Boolean.parseBoolean(parts[2]);
+                if (voterId > 0 && targetId > 0) {
+                    voterToTarget.put(voterId, targetId);
+                    if (locked) {
+                        lockedVoters.add(voterId);
+                    }
+                }
+            }
+        }
+        if (gamePanel != null) {
+            gamePanel.updateDayVotes(voterToTarget, lockedVoters);
+        }
+    }
+
     private void handleChatMessage(NetworkMessage message) {
         // Format server: id, senderName, channel, content, sentAt.
         String sender = message.getField(1);
@@ -814,6 +859,7 @@ public class ClientController implements GameClientListener {
     public boolean canSubmitDayVoteNow() { return session.canSubmitDayVoteNow(); }
     public boolean hasDayVote() { return session.hasDayVote(); }
     public String getRoleInstruction() { return session.getRoleInstruction(); }
+    public String getRoleDescription() { return session.getRoleDescription(); }
     public String displayRoleName(String role) { return session.displayRoleName(role); }
     public String displayPhaseName(GamePhase phase) { return session.displayPhaseName(phase); }
     public ArrayList<PlayerViewData> getPlayers() { return session.copyPlayers(); }

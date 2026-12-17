@@ -3,6 +3,7 @@
 bin/
 out/
 build/
+release/
 
 # Packaged archives (keep JDBC driver jars inside lib/)
 *.jar

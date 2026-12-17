@@ -71,8 +71,8 @@ class GameRosterPanel extends JPanel {
 
         rosterList.setBackground(UiTheme.NIGHT_CARD);
         rosterList.setForeground(UiTheme.TEXT);
-        rosterList.setSelectionBackground(new Color(66, 88, 132));
-        rosterList.setSelectionForeground(Color.WHITE);
+        rosterList.setSelectionBackground(UiTheme.GAME_CRIMSON_CARD);
+        rosterList.setSelectionForeground(UiTheme.GAME_TEXT_BONE);
         rosterList.setFixedCellHeight(54);
         rosterList.setCellRenderer(new RosterRenderer());
 
@@ -80,6 +80,7 @@ class GameRosterPanel extends JPanel {
         scroll.setBorder(null);
         scroll.getViewport().setBackground(UiTheme.NIGHT_CARD);
         scroll.getVerticalScrollBar().setUnitIncrement(14);
+        UiTheme.applyThinScrollBar(scroll, new Color(92, 82, 94, 180), new Color(0, 0, 0, 0));
 
         aliveCountLabel = UiTheme.bodyLabel("Pemain Hidup: 0", UiTheme.GREEN);
         eliminatedCountLabel = UiTheme.bodyLabel("Pemain Gugur: 0", UiTheme.RED);
@@ -143,17 +144,17 @@ class GameRosterPanel extends JPanel {
             setBorder(new EmptyBorder(6, 8, 6, 8));
             avatar.setPreferredSize(new Dimension(36, 36));
             avatar.setOpaque(true);
-            avatar.setBackground(new Color(64, 94, 145));
-            avatar.setForeground(Color.WHITE);
+            avatar.setBackground(UiTheme.GAME_CARD_HOVER);
+            avatar.setForeground(UiTheme.GAME_TEXT_BONE);
             add(avatar, BorderLayout.WEST);
 
             JPanel labels = new JPanel();
             labels.setOpaque(false);
             labels.setLayout(new BoxLayout(labels, BoxLayout.Y_AXIS));
             name.setForeground(UiTheme.TEXT);
-            name.setFont(new Font("SansSerif", Font.BOLD, 12));
+            name.setFont(UiTheme.uiFont(Font.BOLD, 12));
             status.setForeground(UiTheme.MUTED);
-            status.setFont(new Font("SansSerif", Font.PLAIN, 10));
+            status.setFont(UiTheme.uiFont(Font.PLAIN, 10));
             labels.add(name);
             labels.add(Box.createVerticalStrut(3));
             labels.add(status);
@@ -185,7 +186,7 @@ class GameRosterPanel extends JPanel {
             name.setText(String.format("#%02d %s%s", value.getId(), value.getName(), value.isHost() ? " [HOST]" : ""));
             String roleText = revealRole ? controller.displayRoleName(value.getRole()) : "Peran Tersembunyi";
             status.setText((value.isAlive() ? "Hidup" : "Gugur") + " | " + value.getConnection() + " | " + roleText);
-            setBackground(selected ? new Color(57, 78, 121) : UiTheme.NIGHT_CARD);
+            setBackground(selected ? UiTheme.GAME_CRIMSON_CARD : UiTheme.NIGHT_CARD);
             return this;
         }
     }

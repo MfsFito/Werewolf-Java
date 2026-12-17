@@ -12,6 +12,7 @@ import service.RoomService;
 import view.MainFrame;
 import view.page.GamePanel;
 import view.page.LobbyPanel;
+import util.MusicPlayer;
 
 public class Main {
     public static void main(String[] args) {
@@ -47,14 +48,25 @@ public class Main {
             stopHostServer.run();
             loginController.logout();
         });
+        gamePanel.setOnLeaveMatch(() -> {
+            clientController.disconnect();
+            stopHostServer.run();
+            frame.setCurrentAccount(null);
+            frame.showLogin();
+        });
         clientController.setOnMatchStarted(() -> frame.showGame());
-        clientController.setOnReturnToLobby(() -> frame.showLobby());
+        clientController.setOnReturnToLobby(() -> {
+            gamePanel.stopMusic();
+            frame.showLobby();
+        });
         clientController.setOnRoomExited(() -> {
+            gamePanel.stopMusic();
             frame.getMainMenuPanel().setBusy(false);
             frame.showMainMenu();
             frame.getMainMenuPanel().setStatus("Anda kembali ke menu utama.", false);
         });
         clientController.setOnDisconnectedToLogin(() -> {
+            gamePanel.stopMusic();
             frame.setCurrentAccount(null);
             frame.showLogin();
         });
@@ -79,6 +91,7 @@ public class Main {
         });
 
         frame.setOnWindowClosing(() -> {
+            MusicPlayer.getInstance().stop();
             clientController.disconnect();
             stopHostServer.run();
         });

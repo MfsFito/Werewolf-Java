@@ -19,6 +19,7 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import view.RoundedButton;
 import view.UiTheme;
 
 public final class RegisterPanel extends JPanel {
@@ -28,9 +29,9 @@ public final class RegisterPanel extends JPanel {
     private final JTextField displayNameField = new JTextField();
     private final JPasswordField passwordField = new JPasswordField();
     private final JPasswordField confirmPasswordField = new JPasswordField();
-    private final JButton registerButton = new JButton("Daftarkan Akun");
-    private final JButton loginLink = new JButton("Sudah punya akun? Masuk");
-    private final JButton backButton = new JButton("Kembali");
+    private final RoundedButton registerButton = new RoundedButton("Daftarkan Akun");
+    private final RoundedButton loginLink = new RoundedButton("Sudah punya akun? Masuk");
+    private final RoundedButton backButton = new RoundedButton("Kembali");
     private final JLabel messageLabel = new JLabel(" ", SwingConstants.LEFT);
     private final JPanel messageBox = createMessageBox();
     private final JProgressBar progressBar = new JProgressBar();
@@ -72,10 +73,17 @@ public final class RegisterPanel extends JPanel {
         card.setLayout(new BorderLayout(0, 15));
         card.setPreferredSize(new Dimension(560, 610));
 
-        JPanel header = new JPanel(new BorderLayout(0, 5));
+        JPanel header = new JPanel(new BorderLayout(12, 4));
         header.setOpaque(false);
-        header.add(UiTheme.authHeading("Daftar Warga Baru", 25), BorderLayout.CENTER);
-        header.add(UiTheme.authBody("Buat akun untuk memasuki desa Werewolf: Hollow Night."), BorderLayout.SOUTH);
+        javax.swing.ImageIcon appIcon = UiTheme.loadAppIcon(48);
+        if (appIcon != null) {
+            header.add(new JLabel(appIcon, SwingConstants.CENTER), BorderLayout.WEST);
+        }
+        JPanel headerText = new JPanel(new BorderLayout(0, 4));
+        headerText.setOpaque(false);
+        headerText.add(UiTheme.authHeading("Daftar Warga Baru", 24), BorderLayout.CENTER);
+        headerText.add(UiTheme.authBody("Buat akun untuk memasuki desa Werewolf: Hollow Night."), BorderLayout.SOUTH);
+        header.add(headerText, BorderLayout.CENTER);
         card.add(header, BorderLayout.NORTH);
 
         JPanel form = new JPanel(new GridBagLayout());
@@ -131,7 +139,7 @@ public final class RegisterPanel extends JPanel {
         box.setBorder(BorderFactory.createEmptyBorder());
         box.setVisible(false);
         messageLabel.setForeground(UiTheme.AUTH_ERROR);
-        messageLabel.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12));
+        messageLabel.setFont(UiTheme.uiFont(java.awt.Font.PLAIN, 12));
         box.add(messageLabel, BorderLayout.CENTER);
         return box;
     }
@@ -158,7 +166,7 @@ public final class RegisterPanel extends JPanel {
     private static void addField(JPanel form, GridBagConstraints c, int row, String label, JTextField field) {
         JLabel fieldLabel = new JLabel(label);
         fieldLabel.setForeground(UiTheme.AUTH_MUTED);
-        fieldLabel.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 12));
+        fieldLabel.setFont(UiTheme.uiFont(java.awt.Font.BOLD, 12));
         c.gridy = row;
         c.insets = new Insets(row == 0 ? 2 : 5, 0, 4, 0);
         form.add(fieldLabel, c);
@@ -229,9 +237,9 @@ public final class RegisterPanel extends JPanel {
             boolean success = text.toLowerCase(java.util.Locale.ROOT).contains("berhasil");
             messageLabel.setForeground(success ? UiTheme.AUTH_SUCCESS : UiTheme.AUTH_ERROR);
             messageBox.setOpaque(true);
-            messageBox.setBackground(success ? new java.awt.Color(19, 43, 40) : new java.awt.Color(38, 27, 44));
+            messageBox.setBackground(success ? UiTheme.GAME_SAGE_DEEP : UiTheme.GAME_CRIMSON_CARD);
             messageBox.setBorder(BorderFactory.createCompoundBorder(
-                    new LineBorder(success ? UiTheme.AUTH_SUCCESS : new java.awt.Color(131, 57, 78), 1, true),
+                    new LineBorder(success ? UiTheme.GAME_SAGE : UiTheme.GAME_CRIMSON_BRIGHT, 1, true),
                     new EmptyBorder(9, 10, 9, 10)));
         } else {
             messageBox.setOpaque(false);

@@ -206,6 +206,9 @@ public class GameServer {
             player.getDisplayName() + " terputus dari server."
         );
         broadcaster.sendRoomSnapshot(room);
+        if (wasPlaying) {
+            broadcaster.broadcastVoteSnapshot(room);
+        }
     }
 
     ArrayList<ClientHandler> snapshotClients() {

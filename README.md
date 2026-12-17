@@ -14,6 +14,8 @@
 ![Players](https://img.shields.io/badge/Pemain-6--12%20Orang-8E1616?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-In%20Development-1F6F5F?style=for-the-badge)
 
+[![Download Windows 64-bit](https://img.shields.io/badge/Download-Windows%2064--bit%20(Werewolf.exe)-9C2A2C?style=for-the-badge)](https://github.com/MfsFito/Werewolf-Java/releases/latest)
+
 [Tentang Game](#tentang-game) | [Siklus Permainan](#siklus-permainan) | [Mode & Fitur](#mode-permainan) | [Daftar Peran](#daftar-peran) | [Arsitektur & Teknis](#arsitektur-teknis) | [Cara Menjalankan](#cara-menjalankan)
 
 </div>

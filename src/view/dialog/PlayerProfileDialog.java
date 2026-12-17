@@ -4,6 +4,7 @@ import controller.ClientController;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -25,7 +26,9 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
+import javax.swing.plaf.basic.BasicToggleButtonUI;
 import model.PlayerProfile;
+import view.RoundedButton;
 import view.UiTheme;
 
 /** Dialog profil yang dapat digunakan untuk profil sendiri maupun profil pemain lain. */
@@ -51,7 +54,7 @@ public final class PlayerProfileDialog extends JDialog {
 
     private final JPanel avatarPickerPanel = new JPanel(new GridLayout(2, 6, 7, 7));
     private final ArrayList<JToggleButton> avatarButtons = new ArrayList<>();
-    private final JButton saveAvatarButton = new JButton("Simpan Avatar");
+    private final RoundedButton saveAvatarButton = new RoundedButton("Simpan Avatar");
 
     private PlayerProfile currentProfile;
     private int selectedAvatarIndex = 1;
@@ -95,7 +98,7 @@ public final class PlayerProfileDialog extends JDialog {
 
         JLabel heading = new JLabel("CATATAN PEMAIN");
         heading.setForeground(UiTheme.GOLD);
-        heading.setFont(new Font("Georgia", Font.BOLD, 17));
+        heading.setFont(UiTheme.displayFont(Font.BOLD, 17));
 
         JButton closeButton = new JButton("×");
         closeButton.setForeground(UiTheme.TEXT);
@@ -126,11 +129,11 @@ public final class PlayerProfileDialog extends JDialog {
         identityText.setLayout(new javax.swing.BoxLayout(identityText, javax.swing.BoxLayout.Y_AXIS));
 
         displayNameLabel.setForeground(UiTheme.TEXT);
-        displayNameLabel.setFont(new Font("Georgia", Font.BOLD, 22));
+        displayNameLabel.setFont(UiTheme.displayFont(Font.BOLD, 22));
         usernameLabel.setForeground(UiTheme.MUTED);
-        usernameLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        usernameLabel.setFont(UiTheme.uiFont(Font.PLAIN, 13));
         accountStatusLabel.setForeground(UiTheme.GREEN);
-        accountStatusLabel.setFont(new Font("SansSerif", Font.BOLD, 11));
+        accountStatusLabel.setFont(UiTheme.uiFont(Font.BOLD, 11));
 
         identityText.add(displayNameLabel);
         identityText.add(javax.swing.Box.createVerticalStrut(6));
@@ -165,19 +168,21 @@ public final class PlayerProfileDialog extends JDialog {
         scroll.getViewport().setBackground(UiTheme.NIGHT_PANEL);
         scroll.setBackground(UiTheme.NIGHT_PANEL);
         scroll.getVerticalScrollBar().setUnitIncrement(15);
+        UiTheme.applyThinScrollBar(scroll, new Color(96, 86, 98), UiTheme.NIGHT_PANEL);
 
         JPanel footer = new JPanel(new BorderLayout(8, 8));
         footer.setBackground(UiTheme.NIGHT_CARD);
         footer.setBorder(new EmptyBorder(10, 18, 10, 18));
 
         profileStatusLabel.setForeground(UiTheme.MUTED);
-        profileStatusLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        profileStatusLabel.setFont(UiTheme.uiFont(Font.PLAIN, 11));
 
-        JButton closeFooterButton = new JButton("Tutup");
-        UiTheme.styleButton(closeFooterButton, UiTheme.NIGHT_PANEL, UiTheme.TEXT);
+        RoundedButton closeFooterButton = new RoundedButton("Tutup");
+        closeFooterButton.applySecondaryColors();
         closeFooterButton.addActionListener(e -> dispose());
 
-        UiTheme.styleButton(saveAvatarButton, UiTheme.GOLD, new Color(31, 33, 42));
+        saveAvatarButton.applyBronzeColors();
+        saveAvatarButton.setFont(UiTheme.displayFont(Font.BOLD, 12));
         saveAvatarButton.setVisible(avatarEditable);
         saveAvatarButton.setEnabled(false);
         saveAvatarButton.addActionListener(e -> saveSelectedAvatar());
@@ -233,17 +238,19 @@ public final class PlayerProfileDialog extends JDialog {
         for (int index = 1; index <= 12; index++) {
             final int avatarIndex = index;
             JToggleButton button = new JToggleButton();
+            button.setUI(new BasicToggleButtonUI());
             ImageIcon icon = UiTheme.loadVillagerAvatarByIndex(index, 54);
             button.setIcon(icon);
             button.setToolTipText("Avatar " + index);
-            button.setBackground(UiTheme.NIGHT_CARD);
             button.setOpaque(true);
             button.setFocusPainted(false);
-            button.setBorder(new LineBorder(UiTheme.BORDER, 1, true));
+            button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             button.setPreferredSize(new Dimension(70, 66));
+            applyAvatarButtonStyle(button, false);
             button.addActionListener(e -> {
                 selectedAvatarIndex = avatarIndex;
                 updateAvatarPreview(avatarIndex);
+                updateAvatarSelectionStyles();
                 saveAvatarButton.setEnabled(
                     currentProfile != null
                         && avatarIndex != currentProfile.getAvatarIndex()
@@ -318,6 +325,22 @@ public final class PlayerProfileDialog extends JDialog {
         for (int i = 0; i < avatarButtons.size(); i++) {
             avatarButtons.get(i).setSelected(i + 1 == avatarIndex);
         }
+        updateAvatarSelectionStyles();
+    }
+
+    private void updateAvatarSelectionStyles() {
+        for (JToggleButton button : avatarButtons) {
+            applyAvatarButtonStyle(button, button.isSelected());
+        }
+    }
+
+    private void applyAvatarButtonStyle(JToggleButton button, boolean selected) {
+        button.setBackground(selected ? UiTheme.GAME_CRIMSON_CARD : UiTheme.GAME_CARD_NIGHT);
+        button.setBorder(new LineBorder(
+            selected ? UiTheme.GAME_BRONZE_BRIGHT : UiTheme.GAME_BORDER_ASH,
+            selected ? 2 : 1,
+            true
+        ));
     }
 
     private void updateAvatarPreview(int avatarIndex) {
@@ -365,10 +388,10 @@ public final class PlayerProfileDialog extends JDialog {
         ));
         JLabel heading = new JLabel(title, SwingConstants.CENTER);
         heading.setForeground(UiTheme.MUTED);
-        heading.setFont(new Font("SansSerif", Font.BOLD, 10));
+        heading.setFont(UiTheme.uiFont(Font.BOLD, 10));
         value.setHorizontalAlignment(SwingConstants.CENTER);
         value.setForeground(color);
-        value.setFont(new Font("SansSerif", Font.BOLD, 27));
+        value.setFont(UiTheme.displayFont(Font.BOLD, 26));
         panel.add(heading, BorderLayout.NORTH);
         panel.add(value, BorderLayout.CENTER);
         return panel;
@@ -383,9 +406,9 @@ public final class PlayerProfileDialog extends JDialog {
         ));
         JLabel heading = new JLabel(title);
         heading.setForeground(UiTheme.MUTED);
-        heading.setFont(new Font("SansSerif", Font.BOLD, 10));
+        heading.setFont(UiTheme.uiFont(Font.BOLD, 10));
         value.setForeground(UiTheme.TEXT);
-        value.setFont(new Font("SansSerif", Font.BOLD, 20));
+        value.setFont(UiTheme.displayFont(Font.BOLD, 20));
         panel.add(heading, BorderLayout.NORTH);
         panel.add(value, BorderLayout.CENTER);
         return panel;
@@ -397,9 +420,9 @@ public final class PlayerProfileDialog extends JDialog {
         row.setBorder(new EmptyBorder(8, 11, 8, 11));
         JLabel heading = new JLabel(title);
         heading.setForeground(UiTheme.MUTED);
-        heading.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        heading.setFont(UiTheme.uiFont(Font.PLAIN, 12));
         value.setForeground(UiTheme.TEXT);
-        value.setFont(new Font("SansSerif", Font.BOLD, 12));
+        value.setFont(UiTheme.uiFont(Font.BOLD, 12));
         row.add(heading, BorderLayout.WEST);
         row.add(value, BorderLayout.EAST);
         return row;
@@ -408,7 +431,7 @@ public final class PlayerProfileDialog extends JDialog {
     private JLabel sectionTitle(String text) {
         JLabel label = new JLabel(text);
         label.setForeground(UiTheme.GOLD);
-        label.setFont(new Font("SansSerif", Font.BOLD, 11));
+        label.setFont(UiTheme.displayFont(Font.BOLD, 11));
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
         return label;
     }

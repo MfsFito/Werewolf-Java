@@ -265,11 +265,10 @@ public class GameEngine {
             if (action.getActionType() != ActionType.INSPECT) {
                 continue;
             }
-            boolean isWerewolf = resolveSeerInspection(action.getActorId(), action.getTargetId());
-            String verdict = isWerewolf ? "WEREWOLF" : "BUKAN WEREWOLF";
+            RoleType detectedRole = resolveSeerInspectionRole(action.getActorId(), action.getTargetId());
             Player target = state.findPlayerById(action.getTargetId());
             String targetName = (target == null) ? ("Pemain #" + action.getTargetId()) : target.getDisplayName();
-            notifyPrivateNotice(action.getActorId(), targetName + " terdeteksi " + verdict + ".");
+            notifySeerInspection(action.getActorId(), targetName, detectedRole);
         }
 
         ArrayList<DeathEvent> resolvedEvents = new ArrayList<>();
@@ -441,18 +440,22 @@ public class GameEngine {
     }
 
     public synchronized boolean resolveSeerInspection(int seerId, int targetId) {
+        return resolveSeerInspectionRole(seerId, targetId) == RoleType.WEREWOLF;
+    }
+
+    public synchronized RoleType resolveSeerInspectionRole(int seerId, int targetId) {
         if (state == null) {
-            return false;
+            return null;
         }
 
         Player seer = state.findPlayerById(seerId);
         Player target = state.findPlayerById(targetId);
         if (seer == null || !(seer.getRole() instanceof Inspectable)) {
-            return false;
+            return null;
         }
 
         Inspectable inspector = (Inspectable) seer.getRole();
-        return inspector.inspect(target, state.getNightState().getFramerTargetId());
+        return inspector.inspectRole(target, state.getNightState().getFramerTargetId());
     }
 
     public synchronized void finishMatch(MatchOutcome outcome) {
@@ -549,6 +552,12 @@ public class GameEngine {
     private void notifyEliminationsResolved(GamePhase phase, ArrayList<DeathEvent> events) {
         if (eventListener != null) {
             eventListener.onEliminationsResolved(phase, events);
+        }
+    }
+
+    private void notifySeerInspection(int seerId, String targetName, RoleType detectedRole) {
+        if (eventListener != null) {
+            eventListener.onSeerInspection(seerId, targetName, detectedRole);
         }
     }
 

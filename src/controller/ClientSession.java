@@ -248,21 +248,46 @@ class ClientSession {
 
     String getRoleInstruction() {
         if ("WEREWOLF".equals(localRole)) {
-            return "Pilih satu target untuk voting cakaran bersama Werewolf lain.";
+            return "Pilih satu target untuk dieliminasi bersama rekan Serigala.";
         }
         if ("SEER".equals(localRole)) {
-            return "Pilih satu pemain hidup untuk diperiksa. Hasil dikirim secara privat.";
+            return "Pilih satu pemain hidup untuk diperiksa secara privat.";
         }
         if ("GUARDIAN".equals(localRole)) {
-            return "Pilih satu pemain hidup untuk dilindungi malam ini.";
+            return "Pilih satu pemain untuk dilindungi (tidak bisa sama 2 malam beruntun).";
         }
         if ("HUNTER".equals(localRole)) {
-            return "Tandai satu pemain hidup sebagai target jika kamu tereliminasi.";
+            return "Tandai satu pemain hidup yang akan ikut gugur jika kamu tereliminasi.";
         }
         if ("FRAMER".equals(localRole)) {
-            return "Tandai satu pemain hidup agar hasil investigasi Seer terpengaruh.";
+            return "Pilih satu pemain agar terdeteksi sebagai Werewolf oleh Seer malam ini.";
+        }
+        if ("VILLAGER".equals(localRole)) {
+            return "Tidak ada aksi malam. Tunggu fajar dan bantu temukan Werewolf saat siang.";
         }
         return "Kamu tidak memiliki aksi malam.";
+    }
+
+    String getRoleDescription() {
+        if ("WEREWOLF".equals(localRole)) {
+            return "Setiap malam, pilih satu warga untuk dieliminasi dan berdiskusilah bersama rekanmu di tab Serigala. Menang jika jumlah Serigala menyamai atau melebihi warga.";
+        }
+        if ("SEER".equals(localRole)) {
+            return "Setiap malam, periksa satu pemain hidup untuk mengungkap rolenya. Hasil penglihatan akan dikirim secara privat hanya kepadamu.";
+        }
+        if ("GUARDIAN".equals(localRole)) {
+            return "Setiap malam, lindungi satu pemain (termasuk dirimu sendiri) dari serangan Werewolf. Pilihan langsung terkunci dan tidak boleh sama dua malam berturut-turut.";
+        }
+        if ("HUNTER".equals(localRole)) {
+            return "Setiap malam, tandai satu pemain hidup sebagai incaranmu. Jika kamu tereliminasi pada ronde tersebut, pemain yang kamu tandai akan ikut gugur bersamamu.";
+        }
+        if ("FRAMER".equals(localRole)) {
+            return "Setiap malam, pilih satu pemain hidup untuk difitnah. Jika Seer memeriksa pemain tersebut malam ini, dia akan terdeteksi sebagai Werewolf.";
+        }
+        if ("VILLAGER".equals(localRole)) {
+            return "Kamu tidak memiliki kemampuan khusus di malam hari. Manfaatkan diskusi siang untuk mencari kejanggalan dan singkirkan Werewolf melalui voting.";
+        }
+        return "Ikuti arahan setiap fase permainan dan bantu faksimu meraih kemenangan.";
     }
 
     String displayRoleName(String role) {

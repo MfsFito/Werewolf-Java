@@ -1,11 +1,10 @@
 package view.page;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
-import java.awt.RenderingHints;
 import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -22,7 +21,7 @@ public final class SplashPanel extends JPanel {
 
     public SplashPanel() {
         super(new BorderLayout(0, 12));
-        setBackground(Color.BLACK);
+        setBackground(UiTheme.GAME_BG_OBSIDIAN);
 
         ImageIcon logo = UiTheme.loadProjectImageIcon("Werewolf Hollow Night Logo.png");
         if (logo == null || logo.getIconWidth() <= 0 || logo.getIconHeight() <= 0) {
@@ -36,9 +35,10 @@ public final class SplashPanel extends JPanel {
         }
 
         progressBar.setStringPainted(false);
-        progressBar.setForeground(UiTheme.AUTH_ACCENT);
-        progressBar.setBackground(new Color(28, 38, 62));
+        progressBar.setForeground(UiTheme.GAME_CRIMSON_BRIGHT);
+        progressBar.setBackground(UiTheme.GAME_CARD_NIGHT);
         progressBar.setBorderPainted(false);
+        progressBar.setPreferredSize(new Dimension(200, 6));
         progressBar.setValue(0);
 
         JLabel loadingLabel = UiTheme.authBody("Memuat permainan...");
@@ -63,13 +63,7 @@ public final class SplashPanel extends JPanel {
         }
 
         Graphics2D g = (Graphics2D) graphics.create();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        double scale = Math.max(
-                (double) getWidth() / logoImage.getWidth(this),
-                (double) getHeight() / logoImage.getHeight(this));
-        int width = (int) Math.ceil(logoImage.getWidth(this) * scale);
-        int height = (int) Math.ceil(logoImage.getHeight(this) * scale);
-        g.drawImage(logoImage, (getWidth() - width) / 2, (getHeight() - height) / 2, width, height, this);
+        UiTheme.drawCoverImage(g, logoImage, getWidth(), getHeight());
         g.dispose();
     }
 }

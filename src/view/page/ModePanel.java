@@ -2,39 +2,49 @@ package view.page;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import javax.swing.BorderFactory;
+import java.util.Locale;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
+import view.RoundedButton;
+import view.RoundedPanel;
 import view.UiTheme;
 
 public final class ModePanel extends JPanel {
     private static final long serialVersionUID = 1L;
+    private static final int CONTENT_WIDTH = 660;
 
     private final JTextField serverIpField = new JTextField();
     private final JTextField portField = new JTextField("5000");
-    private final JLabel serverIpLabel = new JLabel();
-    private final JLabel statusLabel = new JLabel("Pilih cara bermain untuk melanjutkan.");
-    private final JButton onlineButton = new JButton("Pilih Play Online");
-    private final JButton lanButton = new JButton("Pilih LAN");
-    private final JButton hostButton = new JButton("Jalankan Server Host");
-    private final JPanel connectionPanel = new JPanel(new GridLayout(2, 2, 10, 8));
-    private JPanel onlineCard;
-    private JPanel lanCard;
+    private final JLabel serverIpLabel = new JLabel("IP Host LAN");
+    private final JLabel statusLabel = new JLabel("Pilih cara bermain untuk melanjutkan.", SwingConstants.CENTER);
+    private final RoundedButton onlineButton = new RoundedButton("Pilih Play Online");
+    private final RoundedButton lanButton = new RoundedButton("Pilih LAN");
+    private final RoundedButton hostButton = new RoundedButton("Jalankan Server Host");
+    private final RoundedPanel connectionWrapper;
+    private RoundedPanel onlineCard;
+    private RoundedPanel lanCard;
 
     private String savedOnlineIp = "";
     private String savedLanIp = "127.0.0.1";
-    private boolean onlineMode;
-    private boolean lastAppliedOnlineMode = true;
+    private boolean onlineMode = true;
+    private boolean lastAppliedOnlineMode = false;
     private boolean busy;
     private Runnable onSelectMode;
     private Runnable onHostMode;
@@ -42,89 +52,162 @@ public final class ModePanel extends JPanel {
     public ModePanel() {
         super(new BorderLayout());
         setOpaque(false);
+        this.connectionWrapper = buildConnectionPanel();
+
+        JPanel centered = new JPanel(new GridBagLayout());
+        centered.setOpaque(false);
+        centered.setBorder(new EmptyBorder(24, 24, 24, 24));
+        centered.add(buildContent());
+
         JPanel backdrop = UiTheme.createAuthBackdrop();
-        backdrop.add(buildContent());
+        backdrop.add(centered, BorderLayout.CENTER);
         add(backdrop, BorderLayout.CENTER);
+
         applyMode();
     }
 
     private JPanel buildContent() {
-        JPanel content = new JPanel(new BorderLayout(0, 20));
+        JPanel content = new JPanel();
         content.setOpaque(false);
-        content.setBorder(new EmptyBorder(20, 32, 24, 32));
+        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        content.setMaximumSize(new Dimension(CONTENT_WIDTH, Integer.MAX_VALUE));
 
-        JPanel brand = new JPanel(new BorderLayout(0, 5));
-        brand.setOpaque(false);
-        JLabel title = UiTheme.authHeading("Werewolf: Hollow Night", 30);
+        ImageIcon titleIcon = UiTheme.loadTitleLogo(78);
+        JLabel title = titleIcon != null
+            ? new JLabel(titleIcon, SwingConstants.CENTER)
+            : UiTheme.authHeading("Werewolf: Hollow Night", 32);
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+
         JLabel tagline = UiTheme.authBody("Pilih gerbang menuju desa yang diselimuti kabut malam.");
-        brand.add(title, BorderLayout.CENTER);
-        brand.add(tagline, BorderLayout.SOUTH);
-        content.add(brand, BorderLayout.NORTH);
+        tagline.setHorizontalAlignment(SwingConstants.CENTER);
+        tagline.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JPanel center = new JPanel(new BorderLayout(0, 16));
-        center.setOpaque(false);
-        center.add(buildModeCards(), BorderLayout.CENTER);
-        center.add(buildConnectionPanel(), BorderLayout.SOUTH);
-        content.add(center, BorderLayout.CENTER);
+        JPanel cards = buildModeCards();
+        cards.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JPanel footer = new JPanel(new BorderLayout(0, 9));
-        footer.setOpaque(false);
+        connectionWrapper.setAlignmentX(Component.CENTER_ALIGNMENT);
+
         statusLabel.setForeground(UiTheme.AUTH_MUTED);
-        statusLabel.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12));
-        footer.add(statusLabel, BorderLayout.NORTH);
-        JLabel note = UiTheme.authBody("Mode LAN: satu pemain menjalankan Host. Mode Online: gunakan server yang disediakan.");
-        footer.add(note, BorderLayout.SOUTH);
-        content.add(footer, BorderLayout.SOUTH);
+        statusLabel.setFont(UiTheme.uiFont(Font.PLAIN, 12));
+        statusLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel note = UiTheme.authBody("Play Online otomatis mencari server. LAN membutuhkan IP Host teman.");
+        note.setHorizontalAlignment(SwingConstants.CENTER);
+        note.setFont(UiTheme.uiFont(Font.PLAIN, 11));
+        note.setForeground(UiTheme.GAME_TEXT_DIM);
+        note.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        content.add(title);
+        content.add(Box.createVerticalStrut(10));
+        content.add(tagline);
+        content.add(Box.createVerticalStrut(26));
+        content.add(cards);
+        content.add(Box.createVerticalStrut(14));
+        content.add(connectionWrapper);
+        content.add(Box.createVerticalStrut(16));
+        content.add(statusLabel);
+        content.add(Box.createVerticalStrut(4));
+        content.add(note);
         return content;
     }
 
     private JPanel buildModeCards() {
-        JPanel cards = new JPanel(new GridLayout(1, 2, 14, 0));
+        JPanel cards = new JPanel(new GridLayout(1, 2, 16, 0));
         cards.setOpaque(false);
+        Dimension cardsSize = new Dimension(CONTENT_WIDTH, 224);
+        cards.setPreferredSize(cardsSize);
+        cards.setMaximumSize(cardsSize);
+
         onlineCard = buildModeCard(
-                "Play Online",
-                "Terhubung ke server permainan online. Alamat server dapat ditemukan otomatis, atau isi IP secara manual.",
-                onlineButton,
-                true);
+            "Play Online",
+            "Terhubung otomatis ke server permainan online tanpa perlu mengisi IP atau port.",
+            onlineButton,
+            "phase_night.png"
+        );
         lanCard = buildModeCard(
-                "LAN / Hotspot",
-                "Bermain bersama teman dalam satu jaringan. Sambungkan ke Host atau jalankan server Host dari perangkat ini.",
-                lanButton,
-                false);
+            "LAN / Hotspot",
+            "Main bersama teman di satu jaringan Wi-Fi atau hotspot. Sambungkan ke Host atau jadi Host.",
+            lanButton,
+            "players.png"
+        );
         cards.add(onlineCard);
         cards.add(lanCard);
-        onlineButton.addActionListener(event -> chooseMode(true));
-        lanButton.addActionListener(event -> chooseMode(false));
+
+        onlineButton.addActionListener(event -> chooseOnline());
+        lanButton.addActionListener(event -> chooseLan());
         makeCardSelectable(onlineCard, onlineButton, true);
         makeCardSelectable(lanCard, lanButton, false);
         return cards;
     }
 
-    private JPanel buildModeCard(String title, String description, JButton button, boolean featured) {
-        JPanel card = UiTheme.authCard();
-        card.setLayout(new BorderLayout(0, 13));
-        card.setBorder(BorderFactory.createCompoundBorder(new LineBorder(UiTheme.AUTH_BORDER, 1, true),
-                new EmptyBorder(19, 20, 19, 20)));
+    private RoundedPanel buildModeCard(String title, String description, RoundedButton button, String iconFile) {
+        RoundedPanel card = new RoundedPanel(new BorderLayout(0, 12), UiTheme.GAME_SURFACE_NIGHT, UiTheme.GAME_BORDER_ASH, 16, 1.2f);
+        card.setBorder(new EmptyBorder(18, 20, 18, 20));
 
-        JLabel icon = new JLabel(featured ? "✦" : "⌂", SwingConstants.CENTER);
-        icon.setForeground(featured ? new Color(173, 160, 255) : new Color(133, 171, 235));
-        icon.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 28));
-        icon.setPreferredSize(new Dimension(48, 44));
-        card.add(icon, BorderLayout.WEST);
+        JPanel top = new JPanel();
+        top.setOpaque(false);
+        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
 
-        JPanel copy = new JPanel(new BorderLayout(0, 9));
-        copy.setOpaque(false);
-        JLabel heading = UiTheme.authHeading(title, 19);
-        JLabel text = new JLabel("<html><div style='width:220px'>" + description + "</div></html>");
+        ImageIcon icon = UiTheme.loadIcon(iconFile, 34);
+        if (icon != null) {
+            JLabel iconLabel = new JLabel(icon, SwingConstants.CENTER);
+            iconLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+            top.add(iconLabel);
+            top.add(Box.createVerticalStrut(8));
+        }
+
+        JLabel heading = UiTheme.authHeading(title, 18);
+        heading.setHorizontalAlignment(SwingConstants.CENTER);
+        heading.setAlignmentX(Component.CENTER_ALIGNMENT);
+        top.add(heading);
+
+        JLabel text = new JLabel(
+            "<html><div style='width:195px;text-align:center;line-height:1.4'>" + description + "</div></html>",
+            SwingConstants.CENTER
+        );
         text.setForeground(UiTheme.AUTH_MUTED);
-        text.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12));
-        copy.add(heading, BorderLayout.NORTH);
-        copy.add(text, BorderLayout.CENTER);
-        card.add(copy, BorderLayout.CENTER);
+        text.setFont(UiTheme.uiFont(Font.PLAIN, 12));
 
         UiTheme.styleAuthButton(button, true);
+        button.setPreferredSize(new Dimension(100, 38));
+
+        card.add(top, BorderLayout.NORTH);
+        card.add(text, BorderLayout.CENTER);
         card.add(button, BorderLayout.SOUTH);
         return card;
+    }
+
+    private RoundedPanel buildConnectionPanel() {
+        RoundedPanel panel = new RoundedPanel(new BorderLayout(10, 10), UiTheme.GAME_SURFACE_NIGHT, UiTheme.GAME_BORDER_ASH, 14, 1.2f);
+        panel.setBorder(new EmptyBorder(14, 18, 14, 18));
+        Dimension size = new Dimension(CONTENT_WIDTH, 118);
+        panel.setPreferredSize(size);
+        panel.setMaximumSize(size);
+
+        serverIpLabel.setForeground(UiTheme.AUTH_TEXT);
+        serverIpLabel.setFont(UiTheme.uiFont(Font.BOLD, 12));
+        JLabel portLabel = new JLabel("Port TCP");
+        portLabel.setForeground(UiTheme.AUTH_TEXT);
+        portLabel.setFont(UiTheme.uiFont(Font.BOLD, 12));
+        UiTheme.styleAuthInput(serverIpField);
+        UiTheme.styleAuthInput(portField);
+
+        JPanel fields = new JPanel(new GridLayout(2, 2, 12, 6));
+        fields.setOpaque(false);
+        fields.add(serverIpLabel);
+        fields.add(portLabel);
+        fields.add(serverIpField);
+        fields.add(portField);
+
+        UiTheme.styleAuthButton(hostButton, false);
+        hostButton.addActionListener(event -> runCallback(onHostMode));
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        actions.setOpaque(false);
+        actions.add(hostButton);
+
+        panel.add(fields, BorderLayout.CENTER);
+        panel.add(actions, BorderLayout.SOUTH);
+        return panel;
     }
 
     private void makeCardSelectable(JPanel card, JButton button, boolean online) {
@@ -135,63 +218,34 @@ public final class ModePanel extends JPanel {
                     selectMode(online);
                 }
             }
-
-            @Override
-            public void mouseEntered(MouseEvent event) {
-                card.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
-            }
         };
-        addSelectorToCard(card, button, selector);
+        attachClickListener(card, button, selector);
     }
 
-    private void addSelectorToCard(java.awt.Component component, JButton modeButton, MouseAdapter selector) {
-        if (component != modeButton) {
-            component.addMouseListener(selector);
-            component.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+    private void attachClickListener(Component component, JButton ignored, MouseAdapter listener) {
+        if (component == ignored) {
+            return;
         }
-        if (component instanceof java.awt.Container) {
-            for (java.awt.Component child : ((java.awt.Container) component).getComponents()) {
-                addSelectorToCard(child, modeButton, selector);
-            }
+        component.addMouseListener(listener);
+        component.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        if (!(component instanceof Container)) {
+            return;
+        }
+        for (Component child : ((Container) component).getComponents()) {
+            attachClickListener(child, ignored, listener);
         }
     }
 
-    private JPanel buildConnectionPanel() {
-        JPanel panel = UiTheme.authCard();
-        panel.setLayout(new BorderLayout(10, 10));
-        panel.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(UiTheme.AUTH_BORDER, 1, true),
-                new EmptyBorder(14, 16, 14, 16)));
-
-        serverIpLabel.setForeground(UiTheme.AUTH_TEXT);
-        serverIpLabel.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 12));
-        JLabel portLabel = new JLabel("Port TCP");
-        portLabel.setForeground(UiTheme.AUTH_TEXT);
-        portLabel.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 12));
-        UiTheme.styleAuthInput(serverIpField);
-        UiTheme.styleAuthInput(portField);
-
-        connectionPanel.setOpaque(false);
-        connectionPanel.add(serverIpLabel);
-        connectionPanel.add(portLabel);
-        connectionPanel.add(serverIpField);
-        connectionPanel.add(portField);
-        panel.add(connectionPanel, BorderLayout.CENTER);
-
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        actions.setOpaque(false);
-        UiTheme.styleAuthButton(hostButton, false);
-        int actionHeight = hostButton.getPreferredSize().height;
-        actions.setPreferredSize(new Dimension(1, actionHeight));
-        actions.setMinimumSize(new Dimension(1, actionHeight));
-        hostButton.addActionListener(event -> runCallback(onHostMode));
-        actions.add(hostButton);
-        panel.add(actions, BorderLayout.SOUTH);
-        return panel;
+    private void chooseOnline() {
+        selectMode(true);
+        runCallback(onSelectMode);
     }
 
-    private void chooseMode(boolean online) {
-        selectMode(online);
+    private void chooseLan() {
+        if (onlineMode) {
+            selectMode(false);
+            return;
+        }
         runCallback(onSelectMode);
     }
 
@@ -199,10 +253,10 @@ public final class ModePanel extends JPanel {
         saveCurrentAddress();
         onlineMode = online;
         applyMode();
+        statusLabel.setForeground(UiTheme.AUTH_MUTED);
         statusLabel.setText(online
-                ? "Play Online dipilih. IP boleh dikosongkan untuk pencarian alamat server."
-                : "LAN dipilih. Jalankan server Host atau gunakan IP Host teman.");
-        updateModeHighlight();
+            ? "Play Online dipilih. Alamat server akan ditemukan otomatis."
+            : "Mode LAN aktif. Isi IP Host teman atau klik Jalankan Server Host.");
     }
 
     private void applyMode() {
@@ -210,27 +264,21 @@ public final class ModePanel extends JPanel {
             serverIpField.setText(onlineMode ? savedOnlineIp : savedLanIp);
             lastAppliedOnlineMode = onlineMode;
         }
-        serverIpLabel.setText(onlineMode ? "IP / Domain Server (opsional)" : "IP Host LAN");
-        hostButton.setVisible(!onlineMode);
+        connectionWrapper.setVisible(!onlineMode);
+        lanButton.setText(onlineMode ? "Pilih LAN" : "Masuk LAN");
         hostButton.setEnabled(!busy && !onlineMode);
-        updateModeHighlight();
+        updateCardHighlight(onlineCard, onlineMode);
+        updateCardHighlight(lanCard, !onlineMode);
         revalidate();
         repaint();
     }
 
-    private void updateModeHighlight() {
-        setCardHighlight(onlineCard, onlineMode);
-        setCardHighlight(lanCard, !onlineMode);
-    }
-
-    private static void setCardHighlight(JPanel card, boolean selected) {
+    private static void updateCardHighlight(RoundedPanel card, boolean selected) {
         if (card == null) {
             return;
         }
-        Color borderColor = selected ? new Color(100, 145, 255) : UiTheme.AUTH_BORDER;
-        card.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(borderColor, 1, true),
-                new EmptyBorder(19, 20, 19, 20)));
+        Color border = selected ? UiTheme.GAME_BRONZE_BRIGHT : UiTheme.GAME_BORDER_ASH;
+        card.setBorderStyle(border, selected ? 1.8f : 1.2f);
     }
 
     private void saveCurrentAddress() {
@@ -263,7 +311,7 @@ public final class ModePanel extends JPanel {
         try {
             int port = Integer.parseInt(portField.getText().trim());
             if (port < 1 || port > 65535) {
-                throw new NumberFormatException("Port is outside the valid range.");
+                throw new NumberFormatException("Port di luar rentang valid.");
             }
             return port;
         } catch (NumberFormatException e) {
@@ -302,10 +350,11 @@ public final class ModePanel extends JPanel {
     }
 
     public void showMessage(String message) {
-        statusLabel.setText(message == null || message.trim().isEmpty() ? " " : message);
-        statusLabel.setForeground(message != null && message.toLowerCase().contains("gagal")
-                ? UiTheme.AUTH_ERROR
-                : UiTheme.AUTH_MUTED);
+        String text = message == null || message.trim().isEmpty() ? " " : message.trim();
+        statusLabel.setText(text);
+        statusLabel.setForeground(text.toLowerCase(Locale.ROOT).contains("gagal")
+            ? UiTheme.AUTH_ERROR
+            : UiTheme.AUTH_MUTED);
     }
 
     public void setOnSelectMode(Runnable onSelectMode) {
