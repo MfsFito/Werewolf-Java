@@ -114,7 +114,9 @@ class ServerGameBroadcaster implements GameEventListener {
                     target.getConnectionStatus().name(),
                     String.valueOf(target.isAlive()),
                     String.valueOf(target.isHost()),
-                    roleName
+                    roleName,
+                    String.valueOf(target.getAvatarIndex()),
+                    target.getAccount() == null ? target.getDisplayName() : target.getAccount().getUsername()
                 ));
             }
         }

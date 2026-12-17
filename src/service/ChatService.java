@@ -63,7 +63,9 @@ public class ChatService {
         }
 
         switch (channel) {
+            case LOBBY:
             case PUBLIC:
+            case SYSTEM_LOG:
                 return true;
 
             case WEREWOLF:
@@ -73,9 +75,6 @@ public class ChatService {
 
             case GHOST:
                 return !player.isAlive();
-
-            case SYSTEM_LOG:
-                return true;
 
             default:
                 return false;
@@ -92,6 +91,9 @@ public class ChatService {
         }
 
         switch (channel) {
+            case LOBBY:
+                return player.isConnected() && phase == GamePhase.LOBBY;
+
             case PUBLIC:
                 return player.isAlive()
                     && phase == GamePhase.DAY_DISCUSSION;

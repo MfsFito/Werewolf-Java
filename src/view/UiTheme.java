@@ -194,13 +194,31 @@ public final class UiTheme {
             .replace(">", "&gt;");
     }
 
+    /** Avatar default berbasis ID pemain, dipertahankan untuk kompatibilitas. */
     public static ImageIcon loadVillagerAvatar(int playerId) {
-        int index = Math.abs(playerId - 1) % 12;
-        if (VILLAGER_CACHE[index] == null) {
-            String relative = String.format("avatars/villagers/villager_%02d.png", index + 1);
-            VILLAGER_CACHE[index] = loadScaledIcon(relative, AVATAR_SIZE);
+        int index = Math.floorMod(playerId - 1, 12) + 1;
+        return loadVillagerAvatarByIndex(index);
+    }
+
+    /** Memuat avatar pilihan pemain (1 sampai 12) dari resources/avatars/villagers. */
+    public static ImageIcon loadVillagerAvatarByIndex(int avatarIndex) {
+        return loadVillagerAvatarByIndex(avatarIndex, AVATAR_SIZE);
+    }
+
+    /** Versi dengan ukuran khusus, misalnya untuk dialog profil. */
+    public static ImageIcon loadVillagerAvatarByIndex(int avatarIndex, int size) {
+        int safeIndex = avatarIndex < 1 || avatarIndex > 12 ? 1 : avatarIndex;
+        String relative = String.format("avatars/villagers/villager_%02d.png", safeIndex);
+
+        if (size == AVATAR_SIZE) {
+            int cacheIndex = safeIndex - 1;
+            if (VILLAGER_CACHE[cacheIndex] == null) {
+                VILLAGER_CACHE[cacheIndex] = loadScaledIcon(relative, AVATAR_SIZE);
+            }
+            return VILLAGER_CACHE[cacheIndex];
         }
-        return VILLAGER_CACHE[index];
+
+        return loadScaledIcon(relative, Math.max(16, size));
     }
 
     public static ImageIcon loadPlayerAvatar(PlayerViewData player, boolean revealRole) {
@@ -209,7 +227,7 @@ public final class UiTheme {
         }
         String role = player.getRole();
         if (!revealRole || role == null || "UNKNOWN".equals(role) || "UNASSIGNED".equals(role) || "VILLAGER".equals(role)) {
-            return loadVillagerAvatar(player.getId());
+            return loadVillagerAvatarByIndex(player.getAvatarIndex());
         }
 
         if ("WEREWOLF".equals(role)) {
@@ -242,7 +260,7 @@ public final class UiTheme {
             }
             return framerIcon;
         }
-        return loadVillagerAvatar(player.getId());
+        return loadVillagerAvatarByIndex(player.getAvatarIndex());
     }
 
     private static ImageIcon loadScaledIcon(String relativeResourcePath, int size) {

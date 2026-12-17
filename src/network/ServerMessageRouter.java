@@ -7,6 +7,7 @@ import model.GameState;
 import model.NightAction;
 import model.Player;
 import model.PlayerAccount;
+import model.PlayerProfile;
 import model.Room;
 import model.VoteRecord;
 import model.enums.ActionType;
@@ -18,6 +19,7 @@ import service.AccountService;
 import service.ChatService;
 import service.GameEngine;
 import service.RoomService;
+import service.PlayerProfileService;
 
 
 class ServerMessageRouter {
@@ -28,6 +30,7 @@ class ServerMessageRouter {
     private final GameEngine gameEngine;
     private final ChatService chatService;
     private final ServerGameBroadcaster broadcaster;
+    private final PlayerProfileService profileService;
 
     ServerMessageRouter(
             GameServer server,
@@ -35,7 +38,8 @@ class ServerMessageRouter {
             RoomService roomService,
             GameEngine gameEngine,
             ChatService chatService,
-            ServerGameBroadcaster broadcaster
+            ServerGameBroadcaster broadcaster,
+            PlayerProfileService profileService
     ) {
         this.server = server;
         this.accountService = accountService;
@@ -43,6 +47,7 @@ class ServerMessageRouter {
         this.gameEngine = gameEngine;
         this.chatService = chatService;
         this.broadcaster = broadcaster;
+        this.profileService = profileService;
     }
 
     void route(ClientHandler handler, NetworkMessage message) {
@@ -69,11 +74,20 @@ class ServerMessageRouter {
             }
 
             switch (type) {
+                case PROFILE_REQUEST:
+                    handleProfileRequest(handler, message);
+                    break;
+                case PROFILE_AVATAR_UPDATE:
+                    handleAvatarUpdate(handler, message);
+                    break;
                 case CREATE_ROOM:
                     handleCreateRoom(handler, message);
                     break;
                 case JOIN_ROOM:
                     handleJoinRoom(handler, message);
+                    break;
+                case LEAVE_ROOM:
+                    handleLeaveRoom(handler, message);
                     break;
                 case REMOVE_PLAYER:
                     handleRemovePlayer(handler, message);
@@ -165,11 +179,99 @@ class ServerMessageRouter {
             return;
         }
 
+        PlayerProfile profile = profileService.getProfile(account.getId());
+        if (profile != null) {
+            player.setAvatarIndex(profile.getAvatarIndex());
+        }
+
         handler.send(new NetworkMessage(
             MessageType.AUTH_OK,
             0, 0, requestId,
             String.valueOf(player.getId()),
-            player.getDisplayName()
+            player.getDisplayName(),
+            String.valueOf(player.getAvatarIndex())
+        ));
+    }
+
+    private void handleProfileRequest(ClientHandler handler, NetworkMessage message) {
+        Player requester = handler.getPlayer();
+        int targetPlayerId = parseOptionalInt(message.getField(0), 0);
+        Player target = requester;
+
+        if (targetPlayerId > 0 && targetPlayerId != requester.getId()) {
+            Room requesterRoom = roomService.getRoomForPlayer(requester.getId());
+            if (requesterRoom == null) {
+                server.sendError(handler, message.getRequestId(), "Profil pemain lain hanya dapat dilihat dari room yang sama.");
+                return;
+            }
+            target = requesterRoom.findPlayerById(targetPlayerId);
+            if (target == null) {
+                server.sendError(handler, message.getRequestId(), "Pemain tidak ditemukan dalam room.");
+                return;
+            }
+        }
+
+        if (target.getAccount() == null) {
+            server.sendError(handler, message.getRequestId(), "Data akun pemain tidak tersedia.");
+            return;
+        }
+
+        PlayerProfile profile = profileService.getProfile(target.getAccount().getId());
+        if (profile == null) {
+            server.sendError(handler, message.getRequestId(), "Data profil belum tersedia. Periksa tabel profil database.");
+            return;
+        }
+
+        sendProfileResponse(handler, message.getRequestId(), profile);
+    }
+
+    private void handleAvatarUpdate(ClientHandler handler, NetworkMessage message) {
+        Player player = handler.getPlayer();
+        int avatarIndex = parseOptionalInt(message.getField(0), -1);
+        if (avatarIndex < 1 || avatarIndex > 12) {
+            server.sendError(handler, message.getRequestId(), "Pilihan avatar tidak valid.");
+            return;
+        }
+        if (player.getAccount() == null || !profileService.changeAvatar(player.getAccount().getId(), avatarIndex)) {
+            handler.send(new NetworkMessage(
+                MessageType.PROFILE_AVATAR_UPDATED,
+                0, 0, message.getRequestId(),
+                "false", String.valueOf(player.getAvatarIndex()),
+                "Avatar gagal disimpan. Periksa koneksi database."
+            ));
+            return;
+        }
+
+        player.setAvatarIndex(avatarIndex);
+        handler.send(new NetworkMessage(
+            MessageType.PROFILE_AVATAR_UPDATED,
+            0, 0, message.getRequestId(),
+            "true", String.valueOf(avatarIndex), "Avatar berhasil diperbarui."
+        ));
+
+        Room room = roomService.getRoomForPlayer(player.getId());
+        if (room != null) {
+            broadcaster.sendRoomSnapshot(room);
+        }
+    }
+
+    private void sendProfileResponse(ClientHandler handler, int requestId, PlayerProfile profile) {
+        handler.send(new NetworkMessage(
+            MessageType.PROFILE_RESPONSE,
+            0, 0, requestId,
+            String.valueOf(profile.getAccountId()),
+            profile.getUsername(),
+            profile.getDisplayName(),
+            profile.getStatus().name(),
+            String.valueOf(profile.getAvatarIndex()),
+            String.valueOf(profile.getTotalMatches()),
+            String.valueOf(profile.getWins()),
+            String.valueOf(profile.getDraws()),
+            String.valueOf(profile.getLosses()),
+            String.valueOf(profile.getHeroWins()),
+            String.valueOf(profile.getVillainWins()),
+            profile.getMostPlayedRole(),
+            String.valueOf(profile.getMostPlayedRoleCount())
         ));
     }
 
@@ -214,6 +316,34 @@ class ServerMessageRouter {
         broadcaster.sendRoomSnapshot(room);
     }
 
+    private void handleLeaveRoom(ClientHandler handler, NetworkMessage message) {
+        Player player = handler.getPlayer();
+        Room room = roomService.getRoomForPlayer(player.getId());
+        if (room == null || room.getStatus() != RoomStatus.WAITING) {
+            server.sendError(handler, message.getRequestId(), "Room tidak dapat ditinggalkan saat ini.");
+            return;
+        }
+
+        if (room.isHost(player)) {
+            broadcaster.addSystemLog(room, player.getDisplayName() + " menutup room.");
+            server.broadcastToRoom(room, new NetworkMessage(
+                MessageType.ROOM_CLOSED,
+                0, 0, message.getRequestId(),
+                "Host menutup room. Kembali ke menu utama."
+            ));
+            roomService.leaveRoom(player);
+        } else {
+            broadcaster.addSystemLog(room, player.getDisplayName() + " meninggalkan room.");
+            roomService.leaveRoom(player);
+            handler.send(new NetworkMessage(
+                MessageType.ROOM_LEFT,
+                0, 0, message.getRequestId(),
+                "Kamu telah meninggalkan room."
+            ));
+            broadcaster.sendRoomSnapshot(room);
+        }
+    }
+
     private void handleRemovePlayer(ClientHandler handler, NetworkMessage message) {
         Player host = handler.getPlayer();
         int targetId = parsePositiveInt(message.getField(0));
@@ -227,6 +357,13 @@ class ServerMessageRouter {
             server.sendError(handler, message.getRequestId(), "Anda tidak berada dalam room.");
             return;
         }
+
+        Player targetPlayer = room.findPlayerById(targetId);
+        if (targetPlayer == null) {
+            server.sendError(handler, message.getRequestId(), "Pemain tidak ditemukan dalam room.");
+            return;
+        }
+        String targetName = targetPlayer.getDisplayName();
 
         if (!roomService.removePlayer(host, targetId)) {
             server.sendError(handler, message.getRequestId(), "Anda tidak memiliki izin mengeluarkan pemain.");
@@ -242,7 +379,7 @@ class ServerMessageRouter {
             ));
         }
 
-        broadcaster.addSystemLog(room, "Seorang pemain dikeluarkan oleh Host.");
+        broadcaster.addSystemLog(room, targetName + " dikeluarkan dari room oleh Host.");
         broadcaster.sendRoomSnapshot(room);
     }
 
@@ -392,6 +529,17 @@ class ServerMessageRouter {
         }
 
         broadcaster.broadcastChatToAuthorizedPlayers(room, chat);
+    }
+
+    private static int parseOptionalInt(String raw, int fallback) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     private static int parsePositiveInt(String raw) {

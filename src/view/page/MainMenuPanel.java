@@ -13,6 +13,7 @@ import java.awt.RenderingHints;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.Icon;
+import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
@@ -31,7 +32,8 @@ public final class MainMenuPanel extends JPanel {
     private final JButton createRoomButton = new JButton("Buat Room");
     private final JButton joinRoomButton = new JButton("Gabung Room");
     private final JButton logoutButton = new JButton("Keluar Akun");
-    private final JButton profileButton = new JButton(new ProfileAvatarIcon());
+    private final Icon fallbackProfileIcon = new ProfileAvatarIcon();
+    private final JButton profileButton = new JButton(fallbackProfileIcon);
     private Runnable onCreateRoom;
     private Runnable onJoinRoom;
     private Runnable onLogout;
@@ -159,6 +161,13 @@ public final class MainMenuPanel extends JPanel {
         String display = username == null || username.trim().isEmpty() ? "Pemain" : username.trim();
         welcomeLabel.setText("Selamat datang");
         usernameLabel.setText(display + "  ·  Siapkah kamu menghadapi malam?");
+    }
+
+    /** Mengubah ikon Profile sesuai avatar villager pilihan akun. */
+    public void setProfileAvatarIndex(int avatarIndex) {
+        ImageIcon avatar = UiTheme.loadVillagerAvatarByIndex(avatarIndex, 42);
+        profileButton.setIcon(avatar == null ? fallbackProfileIcon : avatar);
+        profileButton.setToolTipText("Profile pemain — Avatar " + avatarIndex);
     }
 
     public String getRoomCode() {

@@ -1,5 +1,3 @@
-// TIO
-
 package model;
 
 import model.enums.ConnectionStatus;
@@ -13,6 +11,7 @@ public class Player {
 
     private volatile boolean isHost;
     private volatile boolean alive;
+    private volatile int avatarIndex;
 
     private volatile ConnectionStatus connectionStatus;
     private volatile Role role;
@@ -27,8 +26,8 @@ public class Player {
         this.account = account;
         this.displayName = displayName;
         this.isHost = isHost;
-
         this.alive = true;
+        this.avatarIndex = account == null ? 1 : ((account.getId() - 1) % 12) + 1;
         this.connectionStatus = ConnectionStatus.CONNECTED;
         this.role = null;
     }
@@ -70,6 +69,16 @@ public class Player {
     public void resetForNewMatch() {
         this.alive = true;
         this.role = null;
+    }
+
+    public int getAvatarIndex() {
+        return avatarIndex;
+    }
+
+    public void setAvatarIndex(int avatarIndex) {
+        if (avatarIndex >= 1 && avatarIndex <= 12) {
+            this.avatarIndex = avatarIndex;
+        }
     }
 
     public ConnectionStatus getConnectionStatus() {

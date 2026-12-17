@@ -4,10 +4,15 @@ package controller;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.IntConsumer;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.swing.SwingUtilities;
 import model.Room;
+import model.PlayerProfile;
+import model.enums.AccountStatus;
 import model.enums.ActionType;
 import model.enums.ChatChannel;
 import model.enums.GamePhase;
@@ -29,12 +34,25 @@ public class ClientController implements GameClientListener {
     private LobbyPanel lobbyPanel;
     private GamePanel gamePanel;
     private int nextRequestId;
+    private volatile int localAvatarIndex = 1;
+    private IntConsumer onAvatarUpdated;
 
     private Runnable onMatchStarted;
     private Runnable onReturnToLobby;
     private Runnable onRoomExited;
     private Runnable onDisconnectedToLogin;
     private AuthListener authListener;
+    private final Map<Integer, ProfileCallback> profileCallbacks = new HashMap<>();
+    private final Map<Integer, AvatarUpdateCallback> avatarCallbacks = new HashMap<>();
+
+    public interface ProfileCallback {
+        void onSuccess(PlayerProfile profile);
+        void onFailure(String message);
+    }
+
+    public interface AvatarUpdateCallback {
+        void onComplete(boolean success, int avatarIndex, String message);
+    }
 
     public interface AuthListener {
         void onAuthSuccess(int playerId, String username);
@@ -125,6 +143,17 @@ public class ClientController implements GameClientListener {
         send(MessageType.REMOVE_PLAYER, 0, 0, String.valueOf(targetPlayerId));
     }
 
+    public void removePlayers(ArrayList<Integer> targetPlayerIds) {
+        if (targetPlayerIds == null) {
+            return;
+        }
+        for (Integer targetId : targetPlayerIds) {
+            if (targetId != null && targetId > 0 && targetId != getPlayerId()) {
+                removePlayer(targetId);
+            }
+        }
+    }
+
     public void startMatch() {
         send(MessageType.START_MATCH, 0, 0);
     }
@@ -205,11 +234,70 @@ public class ClientController implements GameClientListener {
         );
     }
 
-    private void send(MessageType type, int matchId, int phaseId, String... fields) {
-        int requestId;
-        synchronized (this) {
-            requestId = ++nextRequestId;
+    public void sendLobbyChat(String content) {
+        if (content == null || content.trim().isEmpty()) {
+            return;
         }
+        send(MessageType.CHAT_SEND, 0, 0, ChatChannel.LOBBY.name(), content.trim());
+    }
+
+    public void requestPlayerProfile(int targetPlayerId, ProfileCallback callback) {
+        int requestId = nextRequestId();
+        if (callback != null) {
+            synchronized (profileCallbacks) {
+                profileCallbacks.put(requestId, callback);
+            }
+        }
+        sendWithRequestId(
+            MessageType.PROFILE_REQUEST,
+            0,
+            0,
+            requestId,
+            String.valueOf(Math.max(0, targetPlayerId))
+        );
+    }
+
+    public void updateAvatarIndex(int avatarIndex, AvatarUpdateCallback callback) {
+        if (avatarIndex < 1 || avatarIndex > 12) {
+            if (callback != null) {
+                callback.onComplete(false, avatarIndex, "Nomor avatar harus 1 sampai 12.");
+            }
+            return;
+        }
+
+        int requestId = nextRequestId();
+        if (callback != null) {
+            synchronized (avatarCallbacks) {
+                avatarCallbacks.put(requestId, callback);
+            }
+        }
+        sendWithRequestId(
+            MessageType.PROFILE_AVATAR_UPDATE,
+            0,
+            0,
+            requestId,
+            String.valueOf(avatarIndex)
+        );
+    }
+
+    private int nextRequestId() {
+        synchronized (this) {
+            return ++nextRequestId;
+        }
+    }
+
+    private void send(MessageType type, int matchId, int phaseId, String... fields) {
+        int requestId = nextRequestId();
+        sendWithRequestId(type, matchId, phaseId, requestId, fields);
+    }
+
+    private void sendWithRequestId(
+            MessageType type,
+            int matchId,
+            int phaseId,
+            int requestId,
+            String... fields
+    ) {
         NetworkMessage message = new NetworkMessage(type, matchId, phaseId, requestId, fields);
 
         sendExecutor.submit(() -> {
@@ -218,18 +306,40 @@ public class ClientController implements GameClientListener {
             } catch (IOException e) {
                 SwingUtilities.invokeLater(() -> {
                     clearPendingActions();
+                    deliverRequestFailure(requestId, "Tidak dapat mengirim pesan: " + e.getMessage());
                     showConnectionError("Tidak dapat mengirim pesan: " + e.getMessage());
                 });
             }
         });
     }
 
+    private void deliverRequestFailure(int requestId, String reason) {
+        ProfileCallback profileCallback;
+        synchronized (profileCallbacks) {
+            profileCallback = profileCallbacks.remove(requestId);
+        }
+        if (profileCallback != null) {
+            profileCallback.onFailure(reason);
+        }
+
+        AvatarUpdateCallback avatarCallback;
+        synchronized (avatarCallbacks) {
+            avatarCallback = avatarCallbacks.remove(requestId);
+        }
+        if (avatarCallback != null) {
+            avatarCallback.onComplete(false, -1, reason);
+        }
+    }
+
     // ---------- Registrasi View ----------
 
     public void setLobbyPanel(LobbyPanel lobbyPanel) {
         this.lobbyPanel = lobbyPanel;
-        if (lobbyPanel != null && !session.getConnectedAddress().isEmpty()) {
-            lobbyPanel.setServerAddress(session.getConnectedAddress());
+        if (lobbyPanel != null) {
+            lobbyPanel.setLocalPlayerId(session.getPlayerId());
+            if (!session.getConnectedAddress().isEmpty()) {
+                lobbyPanel.setServerAddress(session.getConnectedAddress());
+            }
         }
     }
 
@@ -261,6 +371,14 @@ public class ClientController implements GameClientListener {
         this.authListener = authListener;
     }
 
+    public void setOnAvatarUpdated(IntConsumer onAvatarUpdated) {
+        this.onAvatarUpdated = onAvatarUpdated;
+    }
+
+    public int getLocalAvatarIndex() {
+        return localAvatarIndex;
+    }
+
     // ---------- Callback GameClient ----------
 
     @Override
@@ -286,7 +404,14 @@ public class ClientController implements GameClientListener {
                 break;
             case ERROR:
                 clearPendingActions();
+                deliverRequestFailure(message.getRequestId(), message.getField(0));
                 showConnectionError(message.getField(0));
+                break;
+            case PROFILE_RESPONSE:
+                handleProfileResponse(message);
+                break;
+            case PROFILE_AVATAR_UPDATED:
+                handleAvatarUpdated(message);
                 break;
             case ROOM_CREATED:
             case ROOM_JOINED:
@@ -354,6 +479,10 @@ public class ClientController implements GameClientListener {
     private void handleAuthOk(NetworkMessage message) {
         int id = parseInt(message.getField(0), -1);
         String name = message.getField(1);
+        localAvatarIndex = parseInt(message.getField(2), 1);
+        if (localAvatarIndex < 1 || localAvatarIndex > 12) {
+            localAvatarIndex = 1;
+        }
         session.setPlayerId(id);
         session.setUsername(name);
         if (lobbyPanel != null) {
@@ -407,8 +536,19 @@ public class ClientController implements GameClientListener {
         boolean alive = Boolean.parseBoolean(message.getField(3));
         boolean host = Boolean.parseBoolean(message.getField(4));
         String role = message.getField(5);
+        int avatarIndex = parseInt(message.getField(6), Math.floorMod(id - 1, 12) + 1);
+        String username = message.getField(7);
 
-        session.upsertPlayer(new PlayerViewData(id, message.getField(1), message.getField(2), alive, host, role));
+        session.upsertPlayer(new PlayerViewData(
+            id,
+            message.getField(1),
+            username,
+            message.getField(2),
+            alive,
+            host,
+            role,
+            avatarIndex
+        ));
 
         if (id == session.getPlayerId()) {
             session.setLocalHost(host);
@@ -427,6 +567,58 @@ public class ClientController implements GameClientListener {
         }
         if (gamePanel != null) {
             gamePanel.refreshPlayers(snapshot);
+        }
+    }
+
+    private void handleProfileResponse(NetworkMessage message) {
+        int requestId = message.getRequestId();
+        ProfileCallback callback;
+        synchronized (profileCallbacks) {
+            callback = profileCallbacks.remove(requestId);
+        }
+        if (callback == null) {
+            return;
+        }
+
+        try {
+            PlayerProfile profile = new PlayerProfile(
+                parseInt(message.getField(0), -1),
+                message.getField(1),
+                message.getField(2),
+                AccountStatus.valueOf(message.getField(3)),
+                parseInt(message.getField(4), 1),
+                parseInt(message.getField(5), 0),
+                parseInt(message.getField(6), 0),
+                parseInt(message.getField(7), 0),
+                parseInt(message.getField(8), 0),
+                parseInt(message.getField(9), 0),
+                parseInt(message.getField(10), 0),
+                message.getField(11),
+                parseInt(message.getField(12), 0)
+            );
+            callback.onSuccess(profile);
+        } catch (Exception e) {
+            callback.onFailure("Data profil dari server tidak dapat dibaca.");
+        }
+    }
+
+    private void handleAvatarUpdated(NetworkMessage message) {
+        int requestId = message.getRequestId();
+        AvatarUpdateCallback callback;
+        synchronized (avatarCallbacks) {
+            callback = avatarCallbacks.remove(requestId);
+        }
+        boolean success = Boolean.parseBoolean(message.getField(0));
+        int avatarIndex = parseInt(message.getField(1), -1);
+        String status = message.getField(2);
+        if (success && avatarIndex >= 1 && avatarIndex <= 12) {
+            localAvatarIndex = avatarIndex;
+            if (onAvatarUpdated != null) {
+                onAvatarUpdated.accept(avatarIndex);
+            }
+        }
+        if (callback != null) {
+            callback.onComplete(success, avatarIndex, status);
         }
     }
 
@@ -512,8 +704,12 @@ public class ClientController implements GameClientListener {
         if (gamePanel != null) {
             gamePanel.appendChatMessage(channel, sender, content);
         }
-        if (lobbyPanel != null && channel == ChatChannel.SYSTEM_LOG) {
-            lobbyPanel.appendSystemLog(sender + ": " + content);
+        if (lobbyPanel != null) {
+            if (channel == ChatChannel.SYSTEM_LOG) {
+                lobbyPanel.appendSystemLog(content);
+            } else if (channel == ChatChannel.LOBBY) {
+                lobbyPanel.appendLobbyChat(sender, content, false);
+            }
         }
     }
 

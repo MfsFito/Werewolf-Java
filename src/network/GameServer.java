@@ -16,6 +16,7 @@ import service.AccountService;
 import service.ChatService;
 import service.GameEngine;
 import service.RoomService;
+import service.PlayerProfileService;
 
 public class GameServer {
 
@@ -25,6 +26,7 @@ public class GameServer {
     private final GameEngine gameEngine;
     private final ServerGameBroadcaster broadcaster;
     private final ServerMessageRouter router;
+    private final PlayerProfileService profileService;
 
     private final ArrayList<ClientHandler> clients;
 
@@ -59,13 +61,15 @@ public class GameServer {
         this.nextPlayerId = 0;
 
         this.broadcaster = new ServerGameBroadcaster(this, roomService, gameEngine, chatService);
+        this.profileService = new PlayerProfileService();
         this.router = new ServerMessageRouter(
             this,
             accountService,
             roomService,
             gameEngine,
             chatService,
-            broadcaster
+            broadcaster,
+            profileService
         );
 
         // Server menerima event dari GameEngine.

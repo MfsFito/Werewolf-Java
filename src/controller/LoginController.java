@@ -18,6 +18,7 @@ import view.page.LoginPanel;
 import view.page.MainMenuPanel;
 import view.page.ModePanel;
 import view.page.RegisterPanel;
+import view.dialog.PlayerProfileDialog;
 
 public final class LoginController implements ClientController.AuthListener {
     private static final String ONLINE_DISCOVERY_URL =
@@ -49,15 +50,15 @@ public final class LoginController implements ClientController.AuthListener {
             loginPanel.showMessage("");
             mainFrame.showLogin();
         });
-        modePanel.setOnHostMode(this::startHostServer);
-        loginPanel.setOnLogin(this::loginFromForm);
+        modePanel.setOnHostMode(() -> startHostServer());
+        loginPanel.setOnLogin(() -> loginFromForm());
         loginPanel.setOnRegister(() -> {
             registerPanel.setUsername(loginPanel.getUsername());
             registerPanel.showMessage("");
             mainFrame.showRegister();
         });
-        loginPanel.setOnBack(mainFrame::showMode);
-        registerPanel.setOnRegister(this::registerFromForm);
+        loginPanel.setOnBack(() -> mainFrame.showMode());
+        registerPanel.setOnRegister(() -> registerFromForm());
         registerPanel.setOnLogin(() -> {
             registerPanel.clearPasswordFields();
             mainFrame.showLogin();
@@ -67,10 +68,11 @@ public final class LoginController implements ClientController.AuthListener {
             mainFrame.showLogin();
         });
 
-        mainMenuPanel.setOnCreateRoom(this::createRoom);
-        mainMenuPanel.setOnJoinRoom(this::joinRoom);
-        mainMenuPanel.setOnLogout(this::logout);
-        mainMenuPanel.setOnProfile(() -> mainMenuPanel.setStatus("Halaman Profile belum dibuat.", false));
+        mainMenuPanel.setOnCreateRoom(() -> createRoom());
+        mainMenuPanel.setOnJoinRoom(() -> joinRoom());
+        mainMenuPanel.setOnLogout(() -> logout());
+        mainMenuPanel.setOnProfile(() -> openOwnProfile());
+        clientController.setOnAvatarUpdated(avatarIndex -> mainMenuPanel.setProfileAvatarIndex(avatarIndex));
     }
 
     public void login(String username, char[] password) {
@@ -146,6 +148,7 @@ public final class LoginController implements ClientController.AuthListener {
                 safeName,
                 AccountStatus.ACTIVE);
         mainFrame.setCurrentAccount(account);
+        mainMenuPanel.setProfileAvatarIndex(clientController.getLocalAvatarIndex());
         boolean wasRegistered = registering;
         registering = false;
         mainMenuPanel.setStatus(wasRegistered ? "Akun berhasil dibuat. Selamat datang!" : "Berhasil masuk.", false);
@@ -166,6 +169,17 @@ public final class LoginController implements ClientController.AuthListener {
         } else {
             loginPanel.showMessage(message);
         }
+    }
+
+    private void openOwnProfile() {
+        PlayerProfileDialog dialog = new PlayerProfileDialog(
+            mainFrame,
+            clientController,
+            0,
+            true,
+            avatarIndex -> mainMenuPanel.setProfileAvatarIndex(avatarIndex)
+        );
+        dialog.setVisible(true);
     }
 
     private void startHostServer() {
