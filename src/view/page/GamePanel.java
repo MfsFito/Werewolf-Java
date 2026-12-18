@@ -583,9 +583,9 @@ public class GamePanel extends JPanel {
         private GamePhase phase = GamePhase.NIGHT;
 
         private GameBackdropPanel() {
-            this.nightBg = UiTheme.loadBackgroundImage("02-night-village-background.png");
-            this.dawnBg = UiTheme.loadBackgroundImage("05-dawn-village-background.png");
-            this.dayBg = UiTheme.loadBackgroundImage("03-day-village-background.png");
+            this.nightBg = UiTheme.loadBackgroundImage("02-night-village-background.jpg");
+            this.dawnBg = UiTheme.loadBackgroundImage("05-dawn-village-background.jpg");
+            this.dayBg = UiTheme.loadBackgroundImage("03-day-village-background.jpg");
             setOpaque(true);
             setBackground(UiTheme.GAME_BG_OBSIDIAN);
         }

@@ -43,7 +43,7 @@ class MatchRevealPanel extends JPanel {
 
     MatchRevealPanel(ClientController controller) {
         this.controller = controller;
-        this.backgroundImage = UiTheme.loadBackgroundImage("02-night-village-background.png");
+        this.backgroundImage = UiTheme.loadBackgroundImage("02-night-village-background.jpg");
 
         setLayout(new GridBagLayout());
         setOpaque(true);

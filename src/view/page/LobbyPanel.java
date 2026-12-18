@@ -41,10 +41,7 @@ import view.UiTheme;
 import view.dialog.ConfirmActionDialog;
 import view.dialog.PlayerProfileDialog;
 
-/**
- * Lobby multiplayer Werewolf.
- * Seluruh perubahan tampilan dijalankan di EDT; komunikasi tetap melalui ClientController.
- */
+
 public class LobbyPanel extends JPanel {
 
     private static final int COUNTDOWN_SECONDS = 5;
@@ -91,7 +88,7 @@ public class LobbyPanel extends JPanel {
         this.controller = controller;
         this.localPlayerId = controller.getPlayerId();
         this.backgroundPanel = UiTheme.createBackdrop(
-            "01-lobby-hall-background.png",
+            "01-lobby-hall-background.jpg",
             new Color(11, 10, 14, 175),
             new Color(6, 5, 8, 232)
         );
@@ -342,10 +339,6 @@ public class LobbyPanel extends JPanel {
         return panel;
     }
 
-    // -----------------------------------------------------
-    // Data dan update dari ClientController
-    // -----------------------------------------------------
-
     public void setOnLogout(Runnable onLogout) {
         this.onLogout = onLogout;
     }
@@ -436,11 +429,6 @@ public class LobbyPanel extends JPanel {
         renderPlayerGrid();
         updateControls();
     }
-
-    // -----------------------------------------------------
-    // Kartu pemain: grid 3 kolom x maksimal 4 baris.
-    // Baris berisi 1 atau 2 pemain ditampilkan simetris di tengah.
-    // -----------------------------------------------------
 
     private void renderPlayerGrid() {
         playerGrid.removeAll();

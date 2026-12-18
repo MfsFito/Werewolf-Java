@@ -22,6 +22,9 @@ $zipPath = Join-Path $releaseDir "Werewolf-$Version-win64.zip"
 
 Write-Host "1. Membersihkan folder build dan release..."
 Remove-Item -Recurse -Force $buildDir, $releaseDir -ErrorAction SilentlyContinue
+if (Test-Path $appDir) {
+    throw "Folder $appDir tidak bisa dihapus karena masih dipakai. Tutup Werewolf.exe terlebih dahulu lalu jalankan ulang."
+}
 New-Item -ItemType Directory -Force -Path $classesDir, $inputDir, $releaseDir | Out-Null
 
 Write-Host "2. Meng-compile seluruh kode Java..."
@@ -31,13 +34,13 @@ if ($LASTEXITCODE -ne 0) {
     throw "Kompilasi gagal."
 }
 
-Write-Host "3. Menyalin resource (tanpa db.properties dan file mp3 duplikat)..."
+Write-Host "3. Menyalin resource (tanpa db.properties, audio duplikat, dan spritesheets)..."
 $resourceRoot = (Resolve-Path "resources").Path
 Get-ChildItem -Path $resourceRoot -Recurse -File | ForEach-Object {
-    if ($_.Name -eq "db.properties" -or $_.Extension -eq ".mp3") {
+    $relative = $_.FullName.Substring($resourceRoot.Length + 1)
+    if ($_.Name -eq "db.properties" -or $_.Extension -eq ".mp3" -or $_.Extension -eq ".wav" -or $relative -like "avatars\spritesheets\*") {
         return
     }
-    $relative = $_.FullName.Substring($resourceRoot.Length + 1)
     $dest = Join-Path $classesDir $relative
     New-Item -ItemType Directory -Force -Path (Split-Path $dest -Parent) | Out-Null
     Copy-Item $_.FullName $dest
@@ -64,6 +67,8 @@ if ((Test-Path "resources\icon.png") -and (Get-Command ffmpeg -ErrorAction Silen
     }
 }
 
+$runtimeModules = "java.base,java.desktop,java.management,java.naming,java.security.sasl,java.sql,jdk.crypto.ec,jdk.charsets"
+
 Write-Host "6. Membuat Werewolf.exe portable dengan jpackage..."
 & $jpackage `
     --type app-image `
@@ -74,6 +79,8 @@ Write-Host "6. Membuat Werewolf.exe portable dengan jpackage..."
     --main-jar "werewolf.jar" `
     --main-class Main `
     --dest $releaseDir `
+    --add-modules $runtimeModules `
+    --jlink-options "--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress=zip-9" `
     --java-options "-Dfile.encoding=UTF-8" `
     @iconArgs
 if ($LASTEXITCODE -ne 0) {

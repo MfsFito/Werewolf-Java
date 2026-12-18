@@ -1,6 +1,7 @@
 package util;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -10,6 +11,7 @@ import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
+import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.BooleanControl;
@@ -22,13 +24,13 @@ import model.enums.GamePhase;
 
 public final class MusicPlayer {
 
-    public static final String TRACK_BGM = "sounds/bgm.wav";
-    public static final String TRACK_NIGHT = "sounds/night.wav";
-    public static final String TRACK_DAY = "sounds/day.wav";
-    public static final String TRACK_DISCUSS = "sounds/discuss.wav";
-    public static final String TRACK_VOTE = "sounds/vote.wav";
-    public static final String TRACK_WOLF_WIN = "sounds/wolf-win.wav";
-    public static final String TRACK_VILLAGE_WIN = "sounds/village-win.wav";
+    public static final String TRACK_BGM = "sounds/bgm.ogg";
+    public static final String TRACK_NIGHT = "sounds/night.ogg";
+    public static final String TRACK_DAY = "sounds/day.ogg";
+    public static final String TRACK_DISCUSS = "sounds/discuss.ogg";
+    public static final String TRACK_VOTE = "sounds/vote.ogg";
+    public static final String TRACK_WOLF_WIN = "sounds/wolf-win.ogg";
+    public static final String TRACK_VILLAGE_WIN = "sounds/village-win.ogg";
 
     private static final float DEFAULT_VOLUME = 0.65f;
     private static MusicPlayer instance;
@@ -278,9 +280,37 @@ public final class MusicPlayer {
                 return null;
             }
             try (BufferedInputStream buffered = new BufferedInputStream(raw);
-                 AudioInputStream audioStream = AudioSystem.getAudioInputStream(buffered)) {
+                 AudioInputStream encoded = AudioSystem.getAudioInputStream(buffered)) {
+                AudioFormat base = encoded.getFormat();
+                if (AudioFormat.Encoding.PCM_SIGNED.equals(base.getEncoding())) {
+                    Clip clip = AudioSystem.getClip();
+                    clip.open(encoded);
+                    return clip;
+                }
+                AudioFormat pcm = new AudioFormat(
+                    AudioFormat.Encoding.PCM_SIGNED,
+                    base.getSampleRate(),
+                    16,
+                    base.getChannels(),
+                    base.getChannels() * 2,
+                    base.getSampleRate(),
+                    false
+                );
+                byte[] data;
+                try (AudioInputStream decoded = AudioSystem.getAudioInputStream(pcm, encoded);
+                     ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = decoded.read(buffer)) >= 0) {
+                        if (read > 0) {
+                            out.write(buffer, 0, read);
+                        }
+                    }
+                    data = out.toByteArray();
+                }
+                int aligned = data.length - (data.length % pcm.getFrameSize());
                 Clip clip = AudioSystem.getClip();
-                clip.open(audioStream);
+                clip.open(pcm, data, 0, aligned);
                 return clip;
             }
         } catch (LineUnavailableException | IllegalArgumentException e) {

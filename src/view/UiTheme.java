@@ -241,7 +241,7 @@ public final class UiTheme {
 
     public static JPanel createAuthBackdrop() {
         return createBackdrop(
-            "04-main-menu-background.png",
+            "04-main-menu-background.jpg",
             new Color(12, 10, 14, 155),
             new Color(6, 5, 8, 232)
         );
@@ -689,7 +689,7 @@ public final class UiTheme {
         if (backgroundImage != null) {
             return backgroundImage;
         }
-        ImageIcon icon = loadProjectImageIcon("backgrounds/04-main-menu-background.png");
+        ImageIcon icon = loadProjectImageIcon("backgrounds/04-main-menu-background.jpg");
         if (icon != null) {
             backgroundImage = icon.getImage();
         }
