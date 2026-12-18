@@ -178,11 +178,8 @@ public final class ModePanel extends JPanel {
     }
 
     private RoundedPanel buildConnectionPanel() {
-        RoundedPanel panel = new RoundedPanel(new BorderLayout(10, 10), UiTheme.GAME_SURFACE_NIGHT, UiTheme.GAME_BORDER_ASH, 14, 1.2f);
+        RoundedPanel panel = new RoundedPanel(new BorderLayout(10, 12), UiTheme.GAME_SURFACE_NIGHT, UiTheme.GAME_BORDER_ASH, 14, 1.2f);
         panel.setBorder(new EmptyBorder(14, 18, 14, 18));
-        Dimension size = new Dimension(CONTENT_WIDTH, 118);
-        panel.setPreferredSize(size);
-        panel.setMaximumSize(size);
 
         serverIpLabel.setForeground(UiTheme.AUTH_TEXT);
         serverIpLabel.setFont(UiTheme.uiFont(Font.BOLD, 12));
@@ -192,12 +189,10 @@ public final class ModePanel extends JPanel {
         UiTheme.styleAuthInput(serverIpField);
         UiTheme.styleAuthInput(portField);
 
-        JPanel fields = new JPanel(new GridLayout(2, 2, 12, 6));
+        JPanel fields = new JPanel(new GridLayout(1, 2, 12, 0));
         fields.setOpaque(false);
-        fields.add(serverIpLabel);
-        fields.add(portLabel);
-        fields.add(serverIpField);
-        fields.add(portField);
+        fields.add(buildLabeledField(serverIpLabel, serverIpField));
+        fields.add(buildLabeledField(portLabel, portField));
 
         UiTheme.styleAuthButton(hostButton, false);
         hostButton.addActionListener(event -> runCallback(onHostMode));
@@ -207,7 +202,20 @@ public final class ModePanel extends JPanel {
 
         panel.add(fields, BorderLayout.CENTER);
         panel.add(actions, BorderLayout.SOUTH);
+
+        int preferredHeight = panel.getPreferredSize().height;
+        Dimension size = new Dimension(CONTENT_WIDTH, preferredHeight);
+        panel.setPreferredSize(size);
+        panel.setMaximumSize(size);
         return panel;
+    }
+
+    private static JPanel buildLabeledField(JLabel label, JTextField field) {
+        JPanel group = new JPanel(new BorderLayout(0, 6));
+        group.setOpaque(false);
+        group.add(label, BorderLayout.NORTH);
+        group.add(field, BorderLayout.CENTER);
+        return group;
     }
 
     private void makeCardSelectable(JPanel card, JButton button, boolean online) {
@@ -244,6 +252,8 @@ public final class ModePanel extends JPanel {
     private void chooseLan() {
         if (onlineMode) {
             selectMode(false);
+            serverIpField.requestFocusInWindow();
+            serverIpField.selectAll();
             return;
         }
         runCallback(onSelectMode);

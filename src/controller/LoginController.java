@@ -212,7 +212,7 @@ public final class LoginController implements ClientController.AuthListener {
                     modePanel.setHostTarget("127.0.0.1", port);
                     modePanel.showMessage(
                             "Server Host LAN aktif (IP LAN: " + getLocalLanIp() + ", port " + port
-                                    + "). Pilih LAN untuk masuk.");
+                                    + "). Klik Masuk LAN untuk login.");
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     modePanel.showMessage("Menjalankan server Host dibatalkan.");
