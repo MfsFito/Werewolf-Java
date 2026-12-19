@@ -208,7 +208,6 @@ CREATE TABLE IF NOT EXISTS death_events (
         ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- Role codes align with model.enums.RoleType.
 INSERT IGNORE INTO roles (role_code, role_name, faction, target_rule, action_type, access_chat_ww) VALUES
     ('WEREWOLF', 'Werewolf', 'VILLAIN', 'Pilih pemain hidup selain rekan Werewolf', 'KILL', 1),
     ('VILLAGER', 'Villager', 'HERO', 'Tidak memiliki target aksi malam', 'NONE', 0),
