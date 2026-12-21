@@ -16,7 +16,7 @@
 
 [![Download Windows 64-bit](https://img.shields.io/badge/Download-Windows%2064--bit%20(Werewolf.exe)-9C2A2C?style=for-the-badge)](https://github.com/MfsFito/Werewolf-Java/releases/latest)
 
-[Tentang Game](#tentang-game) | [Siklus Permainan](#siklus-permainan) | [Mode & Fitur](#mode-permainan) | [Daftar Peran](#daftar-peran) | [Arsitektur & Teknis](#arsitektur-teknis) | [Cara Menjalankan](#cara-menjalankan)
+[Tentang Game](#tentang-game) | [Tampilan Aplikasi](#tampilan-aplikasi) | [Siklus Permainan](#siklus-permainan) | [Mode & Fitur](#mode-permainan) | [Daftar Peran](#daftar-peran) | [Arsitektur & Teknis](#arsitektur-teknis) | [Cara Menjalankan](#cara-menjalankan)
 
 </div>
 
@@ -36,6 +36,99 @@ Di sebuah desa terpencil, kawanan **Serigala** bersembunyi di antara **Warga Des
 - **Atmosfer Malam & Siang Dinamis**: Transisi visual otomatis antara **tema gelap (Fase Malam)** dan **tema terang (Fase Siang)** lengkap dengan timer hitung mundur yang memicu adrenalin.
 - **Multiplayer LAN / Hotspot (Host-Authoritative)**: Bermain bersama teman dalam satu jaringan lokal (Wi-Fi/hotspot) di mana Host menjalankan server otoritatif dan mengatur jalannya permainan.
 - **Rekam Jejak & Persaingan**: Setiap kemenangan tercatat di database untuk membangun **Statistik Peran**, **Riwayat Pertandingan**, dan posisi di **Leaderboard**.
+
+---
+
+<a id="tampilan-aplikasi"></a>
+
+## Tampilan Aplikasi
+
+Berikut cuplikan tampilan antarmuka Java Swing pada simulasi **12 pemain**:
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/pages/03-mode-lan.png" alt="Pilihan Mode Play Online dan LAN" width="100%" /><br />
+      <sub><strong>Pilihan Mode (Play Online & LAN / Hotspot)</strong></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/pages/08-main-menu.png" alt="Main Menu" width="100%" /><br />
+      <sub><strong>Main Menu (Buat & Gabung Room)</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/pages/09-lobby-host-12p.png" alt="Lobby Host 12 Pemain" width="100%" /><br />
+      <sub><strong>Balai Desa / Lobby (12 Pemain - Perspektif Host)</strong></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/pages/14-ingame-night-werewolf-12p.png" alt="Fase Malam 12 Pemain" width="100%" /><br />
+      <sub><strong>Fase Malam (Tema Gelap & Kanal Rahasia)</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/pages/18-ingame-day-discussion-12p.png" alt="Diskusi Siang 12 Pemain" width="100%" /><br />
+      <sub><strong>Sidang Desa / Diskusi Siang</strong></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/pages/19-ingame-day-voting-12p.png" alt="Voting Siang 12 Pemain" width="100%" /><br />
+      <sub><strong>Voting Siang (Status Suara Sementara & Terkunci)</strong></sub>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><strong>Lihat Tampilan Lainnya & Kondisi Dialog</strong></summary>
+
+<br />
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/pages/04-login-default.png" alt="Halaman Login" width="100%" /><br />
+      <sub><strong>Halaman Login</strong></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/pages/06-register-default.png" alt="Halaman Register" width="100%" /><br />
+      <sub><strong>Halaman Daftar Warga Baru</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/pages/12-match-reveal-hero.png" alt="Pengungkapan Peran" width="100%" /><br />
+      <sub><strong>Layar Pengungkapan Peran (Match Reveal)</strong></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/pages/20-ingame-ghost-12p.png" alt="Kondisi Pemain Gugur dan Tab Arwah" width="100%" /><br />
+      <sub><strong>Kondisi Pemain Gugur (Tab Arwah Aktif)</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/dialogs/07-dialog-profile-self-editable.png" alt="Dialog Profil Pemain" width="85%" /><br />
+      <sub><strong>Dialog Profil Pemain & Pilih 12 Avatar</strong></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/dialogs/15-dialog-result-hero-win-12p.png" alt="Dialog Hasil Pertandingan" width="85%" /><br />
+      <sub><strong>Dialog Hasil Pertandingan & Pengungkapan 12 Pemain</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/dialogs/13-dialog-dawn-with-victims.png" alt="Dialog Fajar Menyingsing" width="85%" /><br />
+      <sub><strong>Dialog Laporan Fajar (Dengan Korban)</strong></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/dialogs/11-dialog-seer-inspection-werewolf.png" alt="Dialog Hasil Penglihatan" width="75%" /><br />
+      <sub><strong>Dialog Hasil Penglihatan Malam</strong></sub>
+    </td>
+  </tr>
+</table>
+
+Seluruh koleksi lengkap screenshot (21 halaman & 19 kondisi dialog) tersimpan di direktori [`docs/screenshots/`](docs/screenshots/).
+
+</details>
 
 ---
 
