@@ -119,13 +119,11 @@ public final class UiTheme {
     private UiTheme() {
     }
 
-    /** Font display (Cinzel) untuk judul, header fase, nama role, dan tombol utama. */
     public static Font displayFont(int style, int size) {
         Font base = (style & Font.BOLD) != 0 ? DISPLAY_BOLD : DISPLAY_REGULAR;
         return base.deriveFont((float) Math.max(8, size));
     }
 
-    /** Font UI (Lato) untuk label, chat, instruksi, dan form. */
     public static Font uiFont(int style, int size) {
         Font base;
         if ((style & Font.BOLD) != 0) {
@@ -138,7 +136,6 @@ public final class UiTheme {
         return base.deriveFont((float) Math.max(8, size));
     }
 
-    /** Font monospace untuk timer hitung mundur dan kode room. */
     public static Font monoFont(int style, int size) {
         return new Font(MONO_FAMILY, style, Math.max(8, size));
     }
@@ -149,7 +146,6 @@ public final class UiTheme {
         return new Color(safe.getRed(), safe.getGreen(), safe.getBlue(), clamped);
     }
 
-    /** Menggambar gambar latar agar memenuhi area secara proporsional (seperti CSS object-fit: cover). */
     public static void drawCoverImage(Graphics2D g, Image image, int width, int height) {
         if (g == null || image == null || width <= 0 || height <= 0) {
             return;
@@ -167,7 +163,6 @@ public final class UiTheme {
         g.drawImage(image, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH, null);
     }
 
-    /** Membuat panel latar belakang bergambar dengan lapisan gelap bertingkat. */
     public static JPanel createBackdrop(String backgroundFileName, Color topScrim, Color bottomScrim) {
         Image image = backgroundFileName == null ? null : loadBackgroundImage(backgroundFileName);
         JPanel panel = new JPanel(new BorderLayout()) {
@@ -321,18 +316,15 @@ public final class UiTheme {
             .replace(">", "&gt;");
     }
 
-    /** Avatar default berbasis ID pemain, dipertahankan untuk kompatibilitas. */
     public static ImageIcon loadVillagerAvatar(int playerId) {
         int index = Math.floorMod(playerId - 1, 12) + 1;
         return loadVillagerAvatarByIndex(index);
     }
 
-    /** Memuat avatar pilihan pemain (1 sampai 12) dari resources/avatars/villagers. */
     public static ImageIcon loadVillagerAvatarByIndex(int avatarIndex) {
         return loadVillagerAvatarByIndex(avatarIndex, AVATAR_SIZE);
     }
 
-    /** Versi dengan ukuran khusus, misalnya untuk dialog profil. */
     public static ImageIcon loadVillagerAvatarByIndex(int avatarIndex, int size) {
         int safeIndex = avatarIndex < 1 || avatarIndex > 12 ? 1 : avatarIndex;
         String relative = String.format("avatars/villagers/villager_%02d.png", safeIndex);
@@ -439,7 +431,6 @@ public final class UiTheme {
         return loadScaledIconCached("icons/" + fileName.trim(), Math.max(12, size));
     }
 
-    /** Memuat avatar role secara dinamis; fallback ke unknown.png agar modular untuk perubahan daftar role. */
     public static ImageIcon loadRoleAvatar(String role, int size) {
         int safeSize = Math.max(16, size);
         if (role != null) {
@@ -519,17 +510,14 @@ public final class UiTheme {
         return icon;
     }
 
-    /** Memuat logo judul (title.png) sesuai tinggi target dengan rasio proporsional. */
     public static ImageIcon loadTitleLogo(int targetHeight) {
         return loadScaledByHeight("title.png", targetHeight);
     }
 
-    /** Memuat ikon aplikasi (icon.png) dengan ukuran persegi. */
     public static ImageIcon loadAppIcon(int size) {
         return loadScaledIconCached("icon.png", Math.max(16, size));
     }
 
-    /** Memuat gambar dari resources dan mengubah ukurannya secara proporsional berdasarkan tinggi. */
     public static ImageIcon loadScaledByHeight(String relativePath, int targetHeight) {
         if (relativePath == null || relativePath.trim().isEmpty()) {
             return null;
@@ -565,13 +553,11 @@ public final class UiTheme {
         return new ImageIcon(new BaseMultiResolutionImage(img1x, img2x));
     }
 
-    /** Mengubah ukuran gambar secara sinkron dengan Graphics2D agar langsung siap digambar. */
     private static BufferedImage downscaleProgressive(Image source, int targetSize) {
         int size = Math.max(1, targetSize);
         return scaleImage(source, size, size);
     }
 
-    /** Perkecil gambar bertahap (setengah per langkah) secara sinkron agar aset resolusi tinggi tidak pecah. */
     private static BufferedImage scaleImage(Image source, int targetW, int targetH) {
         int dstW = Math.max(1, targetW);
         int dstH = Math.max(1, targetH);

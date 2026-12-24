@@ -1,5 +1,3 @@
-// TIO
-
 package model;
 
 import java.util.ArrayList;

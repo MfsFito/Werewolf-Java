@@ -13,7 +13,6 @@ import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.border.EmptyBorder;
 
-/** Tombol Swing dengan sudut membulat serta efek hover dan pressed bawaan. */
 public class RoundedButton extends JButton {
     private static final long serialVersionUID = 1L;
 

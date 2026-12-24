@@ -1,5 +1,3 @@
-// TIO
-
 package controller;
 
 import java.io.IOException;
@@ -350,10 +348,6 @@ public class ClientController implements GameClientListener {
         this.gamePanel = gamePanel;
     }
 
-    /**
-     * MainFrame milik Anggota 1 dapat memasang callback untuk berpindah
-     * dari LobbyPanel ke GamePanel ketika Host mengirim PHASE_CHANGED.
-     */
     public void setOnMatchStarted(Runnable onMatchStarted) {
         this.onMatchStarted = onMatchStarted;
     }

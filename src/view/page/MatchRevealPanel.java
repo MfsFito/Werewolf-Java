@@ -24,7 +24,6 @@ import view.CircleAvatar;
 import view.RoundedPanel;
 import view.UiTheme;
 
-/** Layar pengungkapan role sebelum malam pertama dimulai. */
 class MatchRevealPanel extends JPanel {
     private static final long serialVersionUID = 1L;
 

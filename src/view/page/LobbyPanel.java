@@ -574,10 +574,7 @@ public class LobbyPanel extends JPanel {
         avatar.setRing(new Color(96, 86, 98), 1.4f);
     }
 
-    // -----------------------------------------------------
     // Profil, kick, countdown, chat, dan tombol keluar.
-    // -----------------------------------------------------
-
     private void openSelectedProfile() {
         if (selectedPlayerIds.size() != 1) {
             showStatus("Pilih tepat satu pemain untuk melihat profil.");

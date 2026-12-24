@@ -8,7 +8,6 @@ import java.awt.LayoutManager;
 import java.awt.RenderingHints;
 import javax.swing.JPanel;
 
-/** Panel Swing standar dengan sudut membulat dan border yang bisa diubah warnanya. */
 public class RoundedPanel extends JPanel {
     private static final long serialVersionUID = 1L;
 

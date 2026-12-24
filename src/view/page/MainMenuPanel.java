@@ -168,7 +168,6 @@ public final class MainMenuPanel extends JPanel {
         usernameLabel.setText(display + "  -  Siapkah kamu menghadapi malam?");
     }
 
-    /** Mengubah ikon Profile sesuai avatar villager pilihan akun. */
     public void setProfileAvatarIndex(int avatarIndex) {
         ImageIcon avatar = UiTheme.loadVillagerAvatarByIndex(avatarIndex, 42);
         profileButton.setIcon(avatar == null ? fallbackProfileIcon : avatar);

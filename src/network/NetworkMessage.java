@@ -1,5 +1,3 @@
-// TIO
-
 package network;
 
 public class NetworkMessage {

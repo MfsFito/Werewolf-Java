@@ -13,7 +13,6 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
 import javax.swing.JComponent;
 
-/** Komponen avatar berbentuk lingkaran dengan cincin tepi dan glow opsional. */
 public class CircleAvatar extends JComponent {
     private static final long serialVersionUID = 1L;
 

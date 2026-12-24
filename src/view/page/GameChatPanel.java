@@ -36,11 +36,6 @@ import view.RoundedButton;
 import view.RoundedPanel;
 import view.UiTheme;
 
-/**
- * Panel Room Chat di sisi kanan layar In-Game.
- * Menyediakan tab Diskusi, Serigala, dan Arwah.
- * Pesan sistem/kronik digabung ke dalam tab Diskusi dengan warna font khusus agar mudah dibedakan.
- */
 class GameChatPanel extends RoundedPanel {
     private static final long serialVersionUID = 1L;
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");

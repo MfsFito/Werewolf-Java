@@ -31,7 +31,6 @@ import model.PlayerProfile;
 import view.RoundedButton;
 import view.UiTheme;
 
-/** Dialog profil yang dapat digunakan untuk profil sendiri maupun profil pemain lain. */
 public final class PlayerProfileDialog extends JDialog {
 
     private final ClientController controller;

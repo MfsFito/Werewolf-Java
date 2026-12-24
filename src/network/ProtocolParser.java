@@ -1,5 +1,3 @@
-// TIO
-
 package network;
 
 import java.nio.charset.StandardCharsets;

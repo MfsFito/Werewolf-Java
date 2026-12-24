@@ -2,9 +2,6 @@ package model;
 
 import model.enums.AccountStatus;
 
-/**
- * Data profil publik pemain. Tidak menyimpan password atau credential.
- */
 public class PlayerProfile {
 
     private final int accountId;

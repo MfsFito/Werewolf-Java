@@ -33,11 +33,6 @@ import view.dialog.DawnResolutionDialog;
 import view.dialog.RoleRevealResultDialog;
 import view.dialog.SeerInspectionDialog;
 
-/**
- * Panel utama setelah Host memulai pertandingan.
- * Mengelola transisi dari layar Match (Role Reveal) menuju layar In-Game,
- * beserta tema visual per fase, timer, dan pemutaran musik latar.
- */
 public class GamePanel extends JPanel {
     private static final long serialVersionUID = 1L;
 
@@ -218,10 +213,7 @@ public class GamePanel extends JPanel {
         }
     }
 
-    // -----------------------------------------------------
     // Public API (dipanggil oleh ClientController & Main)
-    // -----------------------------------------------------
-
     public void setOnLeaveMatch(Runnable onLeaveMatch) {
         this.onLeaveMatch = onLeaveMatch;
     }
@@ -448,10 +440,7 @@ public class GamePanel extends JPanel {
         }
     }
 
-    // -----------------------------------------------------
     // Helper internal
-    // -----------------------------------------------------
-
     private void startMatchReveal() {
         stopRevealTimer();
         matchRevealPanel.refreshRole();

@@ -1,5 +1,3 @@
-// TIO
-
 package network;
 
 import java.util.ArrayList;
@@ -76,7 +74,6 @@ class ServerGameBroadcaster implements GameEventListener {
         }
     }
 
-    /** Mengirim snapshot vote siang secara realtime ("voterId,targetId,locked") ke seluruh pemain di room. */
     void broadcastVoteSnapshot(Room room) {
         if (room == null) {
             return;

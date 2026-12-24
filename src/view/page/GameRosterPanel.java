@@ -1,5 +1,3 @@
-// TIO
-
 package view.page;
 
 import controller.ClientController;
@@ -26,9 +24,6 @@ import javax.swing.ListCellRenderer;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 
-/**
- * Panel roster pemain di sisi kiri GamePanel.
- */
 class GameRosterPanel extends JPanel {
 
     private final ClientController controller;

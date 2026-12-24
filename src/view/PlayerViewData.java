@@ -11,7 +11,6 @@ public class PlayerViewData {
     private String role;
     private int avatarIndex;
 
-    /** Konstruktor lama dipertahankan agar GamePanel milik anggota lain tetap kompatibel. */
     public PlayerViewData(
             int id,
             String name,
